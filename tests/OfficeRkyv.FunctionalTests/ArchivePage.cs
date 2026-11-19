@@ -7,8 +7,16 @@ namespace OfficeRkyv.FunctionalTests;
 /// An archive's page as a person uses it: its documents, and the actions that rename or delete the archive. It
 /// offers no new-document action: a new document goes to the inbox.
 /// </summary>
-public sealed class ArchivePage(IPage page) : DocumentListPage(page)
+public sealed class ArchivePage : DocumentListPage
 {
+    private readonly IPage page;
+
+    public ArchivePage(IPage page)
+        : base(page)
+    {
+        this.page = page;
+    }
+
     public ILocator RenameArchiveButton(string name) =>
         page.GetByRole(AriaRole.Button, new() { Name = $"Rename archive {name}" });
 

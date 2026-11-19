@@ -38,5 +38,8 @@ public sealed record Archive : EntityBase
     }
 
     // The archive itself did not change, only its version (see ArchiveMembershipChanged), so UpdatedAt stays.
-    public void Apply(IEvent<ArchiveMembershipChanged> @event) { }
+    public void Apply(IEvent<ArchiveMembershipChanged> @event)
+    {
+        // Nothing to fold: the event only moves the stream's version, which the snapshot does not hold.
+    }
 }

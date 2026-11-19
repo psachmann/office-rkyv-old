@@ -21,10 +21,6 @@ public class LandingPageTests(AppHostFixture fixture) : PageTest
 {
     private SignInPage SignIn => new(Page);
 
-    private InboxPage Inbox => new(Page);
-
-    private ArchivePage Archive => new(Page);
-
     private SidebarPage Sidebar => new(Page);
 
     private DocumentListPage Documents => new(Page);
@@ -74,7 +70,7 @@ public class LandingPageTests(AppHostFixture fixture) : PageTest
         await CreateUserButton.ClickAsync();
 
         // The display name was trimmed by the server; the inbox is the new user's, with nothing in it.
-        await Expect(Page).ToHaveURLAsync(new Regex("/inbox$"));
+        await Expect(Page).ToHaveURLAsync(PageAddress.Inbox());
         await Expect(Sidebar.SignedInName).ToHaveTextAsync("Alice");
         await Expect(Documents.EmptyState).ToBeVisibleAsync();
     }

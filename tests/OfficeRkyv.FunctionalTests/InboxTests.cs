@@ -120,7 +120,7 @@ public class InboxTests(AppHostFixture fixture) : PageTest
             await Page.GotoAsync($"{BaseAddress}{address}");
 
             await Expect(SignIn.NotFound).ToBeVisibleAsync();
-            await Expect(Page).ToHaveURLAsync(new Regex($"{Regex.Escape(address)}$"));
+            await Expect(Page).ToHaveURLAsync(PageAddress.Ending(address));
             await Expect(Sidebar.NavigationEntries).ToHaveCountAsync(0);
         }
     }

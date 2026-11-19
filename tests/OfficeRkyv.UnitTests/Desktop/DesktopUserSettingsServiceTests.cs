@@ -52,7 +52,7 @@ public sealed class DesktopUserSettingsServiceTests : IDisposable
         await Assert.That(seen).Count().IsEqualTo(2);
         await Assert.That(seen[1].Appearance).IsEqualTo(AppearancePreference.Light);
         await Assert.That(service.Current.Appearance).IsEqualTo(AppearancePreference.Light);
-        await Assert.That(File.ReadAllText(SettingsPath)).Contains("light");
+        await Assert.That(await File.ReadAllTextAsync(SettingsPath)).Contains("light");
     }
 
     [Test]
@@ -86,7 +86,7 @@ public sealed class DesktopUserSettingsServiceTests : IDisposable
     public async Task AFileThatCannotBeWritten_DoesNotStopTheChangeFromApplying()
     {
         // The directory's place is taken by a file, so the settings file cannot be created.
-        File.WriteAllText(directory, "in the way");
+        await File.WriteAllTextAsync(directory, "in the way");
         using var service = CreateService();
         var seen = Observe(service);
 

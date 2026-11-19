@@ -15,11 +15,11 @@ using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.Extensions.DependencyInjection;
 using OfficeRkyv.Api;
 using OfficeRkyv.Api.Features.Users;
+using OfficeRkyv.Api.Features.Users.Errors;
 using OfficeRkyv.Api.Features.Users.Handlers;
 using OfficeRkyv.Api.Shared;
 using OfficeRkyv.Api.Shared.Auth;
 using OfficeRkyv.Api.Shared.Errors;
-using OfficeRkyv.Api.Shared.Exceptions;
 using OfficeRkyv.Contracts;
 using OfficeRkyv.Contracts.Users;
 using OfficeRkyv.UI.Components.Pages;
@@ -71,6 +71,9 @@ public sealed class UserPipelineTests : IAsyncDisposable
 
         // Changing a user needs a caller, so this host validates caller tokens as the API does.
         builder.Services.AddCallerAuthentication(PipelineHost.CallerKey);
+
+        // The users feature's own error handlers, as AddOfficeRkyvApi registers them: this host serves only UsersService.
+        builder.Services.AddUserErrorHandlers();
 
         host = builder.Build();
         host.UseAuthentication();
@@ -244,7 +247,7 @@ public sealed class UserPipelineTests : IAsyncDisposable
         // stale write) and version 0 as a null user; the handler's Validate step runs before both.
         await Assert
             .That(async () => await Bus.InvokeAsync(new UpdateUserCommand(Guid.NewGuid(), version, "Ghost")))
-            .Throws<NotFoundException>();
+            .Throws<UserNotFoundException>();
     }
 
     [Test]
@@ -254,7 +257,7 @@ public sealed class UserPipelineTests : IAsyncDisposable
     {
         await Assert
             .That(async () => await Bus.InvokeAsync(new DeleteUserCommand(Guid.NewGuid(), version)))
-            .Throws<NotFoundException>();
+            .Throws<UserNotFoundException>();
     }
 
     [Test]
@@ -268,7 +271,7 @@ public sealed class UserPipelineTests : IAsyncDisposable
 
         await Assert
             .That(async () => await Bus.InvokeAsync(new UpdateUserCommand(created.Id, deleted!.Version, "Back")))
-            .Throws<InvariantViolationException>();
+            .Throws<UserDeletedException>();
     }
 
     // What a gRPC client sees: a real call through the real service and error mapping. These exist

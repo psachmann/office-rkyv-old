@@ -49,7 +49,7 @@ public class ArchiveTests(AppHostFixture fixture) : PageTest
             .ConfirmationDialog.GetByRole(AriaRole.Button, new() { Name = "Delete", Exact = true })
             .ClickAsync();
 
-        await Expect(Page).ToHaveURLAsync(new Regex("/inbox$"));
+        await Expect(Page).ToHaveURLAsync(PageAddress.Inbox());
         await Expect(Inbox.Heading).ToHaveTextAsync("Inbox");
         await Expect(Sidebar.ArchiveEntry("Household")).ToBeHiddenAsync();
         await Expect(Inbox.DocumentRow("Invoice March")).ToBeVisibleAsync();
@@ -152,7 +152,7 @@ public class ArchiveTests(AppHostFixture fixture) : PageTest
         // This tab's list is refreshed by anything that changes it; creating an archive does.
         await Sidebar.CreateArchiveAsync("Other");
 
-        await Expect(Page).ToHaveURLAsync(new Regex("/inbox$"));
+        await Expect(Page).ToHaveURLAsync(PageAddress.Inbox());
         await Expect(Inbox.Heading).ToHaveTextAsync("Inbox");
         await Expect(Sidebar.ArchiveEntry("Household")).ToBeHiddenAsync();
     }

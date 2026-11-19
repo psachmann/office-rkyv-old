@@ -4,7 +4,7 @@ using OfficeRkyv.UI.Shared;
 
 namespace OfficeRkyv.UI.Components.Pages;
 
-public partial class Settings
+public sealed partial class Settings
 {
     private IDisposable? subscription;
 

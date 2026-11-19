@@ -31,7 +31,7 @@ public sealed class SignInPage(IPage page)
         await page.GotoAsync(baseAddress);
         await CreateUserAsync(displayName);
 
-        await Expect(page).ToHaveURLAsync(new Regex("/inbox$"));
+        await Expect(page).ToHaveURLAsync(PageAddress.Inbox());
         await Expect(new SidebarPage(page).SignedInName).ToHaveTextAsync(displayName);
         await Expect(new InboxPage(page).Heading).ToHaveTextAsync("Inbox");
     }

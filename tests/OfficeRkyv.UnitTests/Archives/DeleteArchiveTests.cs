@@ -1,5 +1,6 @@
 using JasperFx.Events;
 using OfficeRkyv.Api.Features.Archives;
+using OfficeRkyv.Api.Features.Archives.Errors;
 using OfficeRkyv.Api.Features.Documents;
 using OfficeRkyv.Api.Features.Users;
 using OfficeRkyv.Api.Shared;
@@ -155,7 +156,7 @@ public sealed class DeleteArchiveTests : IAsyncDisposable
     {
         await Assert
             .That(async () => await Bus.InvokeAsync(new DeleteArchiveCommand(Guid.NewGuid(), 1, Guid.NewGuid())))
-            .Throws<OfficeRkyv.Api.Shared.Exceptions.NotFoundException>();
+            .Throws<ArchiveNotFoundException>();
     }
 
     public async ValueTask DisposeAsync() => await pipeline.DisposeAsync();

@@ -4,6 +4,7 @@ using FluentValidation.Results;
 using Google.Protobuf;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
+using OfficeRkyv.Api.Features.Documents.Errors;
 using OfficeRkyv.Api.Shared.Auth;
 using OfficeRkyv.Api.Shared.Blobs;
 using Wolverine;
@@ -94,12 +95,12 @@ public partial class DocumentsServiceImpl(
 
         if (document is null || document.OwnerId != callerId)
         {
-            throw new NotFoundException($"Document '{documentId}' does not exist.");
+            throw new DocumentNotFoundException(documentId);
         }
 
         if (document.Status is EntityStatus.Deleted)
         {
-            throw new InvariantViolationException(InvariantCodes.DocumentDeleted);
+            throw new DocumentDeletedException(documentId);
         }
 
         await using var content = blobs.OpenRead(document.Sha256);

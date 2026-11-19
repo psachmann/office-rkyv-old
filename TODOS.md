@@ -106,6 +106,13 @@ Signing in is choosing a user from the list, a placeholder on purpose ([add-sign
 
 All seven were set aside in [add-archives-and-inbox](openspec/changes/archive/2026-09-29-add-archives-and-inbox/proposal.md) and its design.
 
+## API
+
+- [ ] **Reason codes of plugins reach the UI.** A plugin's own refusal carries a reason code that is not in `InvariantCodes`, so the UI has no localized text for it, and a client that does not know a code can only show the general message.
+  - Why postponed: there is no plugin loading yet, so the first plugin decides how its texts are shipped (a resource in its own assembly, or a registration the UI reads).
+  - What is in place: an error handler returns `ApiError.FailedPrecondition(reason)` for any reason string, so the API side needs no change.
+  - Decided in: [feature-owned-error-handlers](openspec/changes/archive/2026-11-19-feature-owned-error-handlers/design.md) (D1, Risks).
+
 ## Decisions to revisit
 
 - [ ] **Upload as a Fetchling mutation.** `DocumentsFacade.UploadAsync` is a plain method because a mutation cannot report progress. If the library gains mutation progress, the upload becomes an ordinary mutation and the exception in [docs/ui.md](docs/ui.md#files-upload-and-download) goes away.
@@ -128,7 +135,4 @@ All seven were set aside in [add-archives-and-inbox](openspec/changes/archive/20
 - [ ] **Flaky functional tests.** Both fail on an untouched checkout:
   - `SettingsTests.ChoosingALanguage_ReloadsTheSettingsPageInThatLanguage`: a 2-second timeout waiting for the language dropdown. Not yet listed in [docs/testing.md](docs/testing.md#known-flakiness).
   - `SettingsTests.Settings_IsReachableFromTheSidebar_AtTheBottom_AndMarkedAsTheCurrentPage`: listed there.
-- [ ] **Analyzer warnings in code-behind files.** Moving `@code` blocks into `.razor.cs` made the analyzers see code they could not see before. The build passes with `S3881` (Dispose pattern) on `Main`, `Settings`, `ArchiveDialog`, `CreateUserDialog`, `DocumentDialog` and `UploadDocumentsDialog`, and `S5693` (HTTP content length) in `UploadDocumentsDialog`.
-  - Why postponed: fixing them changes the code, which the move did not, and the dispose pattern needs a decision per component.
-  - Decided in: [code-behind-for-razor-components](openspec/changes/archive/2026-11-18-code-behind-for-razor-components/design.md) (D7).
 - [ ] **`ApiTelemetryTests` can time out under load.** `Command_ProducesStoreSpanUnderItsHandlerSpan` failed once when both test projects ran at the same time, and passes alone.

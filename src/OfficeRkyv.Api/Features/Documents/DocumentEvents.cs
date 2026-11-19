@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace OfficeRkyv.Api.Features.Documents;
 
 // Payload-only events: Fisher supplies the envelope (stream id, version, timestamp, metadata).
@@ -15,6 +17,11 @@ public sealed record DocumentCreated(
 
 public sealed record DocumentRenamed(string Title);
 
+[SuppressMessage(
+    "SonarAnalyzer.CSharp",
+    "S2094",
+    Justification = "A payload-less event: the event type is the fact, so the record is empty by design."
+)]
 public sealed record DocumentDeleted;
 
 // Moves from the inbox or from another archive. There is no "removed from the old archive" event: the
@@ -22,4 +29,9 @@ public sealed record DocumentDeleted;
 public sealed record DocumentFiled(Guid ArchiveId);
 
 // No payload: the previous archive is in the stream's history and the snapshot does not need it.
+[SuppressMessage(
+    "SonarAnalyzer.CSharp",
+    "S2094",
+    Justification = "A payload-less event: the event type is the fact, so the record is empty by design."
+)]
 public sealed record DocumentUnfiled;

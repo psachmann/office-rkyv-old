@@ -118,7 +118,7 @@ public sealed class FileSystemBlobStoreTests : IDisposable
         var path = store.PathOfStored(result.Sha256!);
 
         await Assert.That(path).IsEqualTo(Path.Combine(directory, result.Sha256![..2], result.Sha256));
-        await Assert.That(File.ReadAllBytes(path!)).IsEquivalentTo(content);
+        await Assert.That(await File.ReadAllBytesAsync(path!)).IsEquivalentTo(content);
     }
 
     [Test]
@@ -142,8 +142,8 @@ public sealed class FileSystemBlobStoreTests : IDisposable
     [Test]
     public async Task LeftoversOfACrash_AreRemovedWhenTheHostStarts_AndOneWarningSaysHowMany()
     {
-        File.WriteAllText(Path.Combine(TemporaryDirectory, "half-written-1"), "x");
-        File.WriteAllText(Path.Combine(TemporaryDirectory, "half-written-2"), "x");
+        await File.WriteAllTextAsync(Path.Combine(TemporaryDirectory, "half-written-1"), "x");
+        await File.WriteAllTextAsync(Path.Combine(TemporaryDirectory, "half-written-2"), "x");
         var logger = new CapturingLogger<BlobStoreCleanupService>();
 
         await new BlobStoreCleanupService(store, logger).StartAsync(CancellationToken.None);

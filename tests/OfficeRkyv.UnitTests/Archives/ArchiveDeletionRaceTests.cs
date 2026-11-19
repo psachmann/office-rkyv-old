@@ -1,10 +1,10 @@
 using Fisher.Linq;
 using JasperFx.Events;
 using OfficeRkyv.Api.Features.Archives;
+using OfficeRkyv.Api.Features.Archives.Errors;
 using OfficeRkyv.Api.Features.Documents;
 using OfficeRkyv.Api.Features.Users;
 using OfficeRkyv.Api.Shared;
-using OfficeRkyv.Api.Shared.Exceptions;
 using OfficeRkyv.Contracts;
 using Wolverine;
 
@@ -45,7 +45,7 @@ public sealed class ArchiveDeletionRaceTests : IAsyncDisposable
         {
             return Outcome.RefusedAsAborted;
         }
-        catch (InvariantViolationException exception) when (exception.Code == InvariantCodes.ArchiveDeleted)
+        catch (ArchiveDeletedException)
         {
             return Outcome.RefusedAsArchiveDeleted;
         }

@@ -7,9 +7,10 @@ public sealed class BlobDirectoryTests
     [Test]
     public async Task WithoutAConfiguredDirectory_ItIsNamedAfterTheDatabaseFile_AndBesideIt()
     {
-        var directory = BlobDirectory.For("Data Source=/tmp/0cfwqg5j.3ah.db", configured: null);
+        var database = Path.Combine(Path.GetTempPath(), "0cfwqg5j.3ah.db");
+        var directory = BlobDirectory.For($"Data Source={database}", configured: null);
 
-        await Assert.That(directory).IsEqualTo("/tmp/0cfwqg5j.3ah.db.blobs");
+        await Assert.That(directory).IsEqualTo(database + ".blobs");
     }
 
     [Test]

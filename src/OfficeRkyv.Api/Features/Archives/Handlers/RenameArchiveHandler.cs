@@ -1,3 +1,5 @@
+using OfficeRkyv.Api.Features.Archives.Errors;
+
 namespace OfficeRkyv.Api.Features.Archives.Handlers;
 
 public static class RenameArchiveHandler
@@ -10,7 +12,7 @@ public static class RenameArchiveHandler
     {
         if (archive.Status is EntityStatus.Deleted)
         {
-            throw new InvariantViolationException(InvariantCodes.ArchiveDeleted);
+            throw new ArchiveDeletedException(archive.Id);
         }
 
         var name = command.Name.Trim();

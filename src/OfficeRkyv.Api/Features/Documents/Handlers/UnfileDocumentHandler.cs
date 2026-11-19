@@ -1,3 +1,5 @@
+using OfficeRkyv.Api.Features.Documents.Errors;
+
 namespace OfficeRkyv.Api.Features.Documents.Handlers;
 
 public static class UnfileDocumentHandler
@@ -11,7 +13,7 @@ public static class UnfileDocumentHandler
     {
         if (document.Status is EntityStatus.Deleted)
         {
-            throw new InvariantViolationException(InvariantCodes.DocumentDeleted);
+            throw new DocumentDeletedException(document.Id);
         }
 
         if (document.ArchiveId is not null)

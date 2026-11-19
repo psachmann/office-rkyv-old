@@ -366,8 +366,8 @@ public sealed class ApiTelemetryTests : IAsyncDisposable
     {
         for (var attempt = 0; attempt < 100; attempt++)
         {
-            var found = activities
-                .ToArray()
+            var snapshot = activities.ToArray();
+            var found = snapshot
                 .Where(span =>
                     span.Source.Name == WolverineSource
                     && Everything(span).Any(text => text.Contains(nameof(ExtractText)))

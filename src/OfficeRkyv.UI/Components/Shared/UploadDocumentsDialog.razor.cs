@@ -6,7 +6,7 @@ using OfficeRkyv.UI.Shared;
 
 namespace OfficeRkyv.UI.Components.Shared;
 
-public partial class UploadDocumentsDialog
+public sealed partial class UploadDocumentsDialog
 {
     private readonly List<UploadItem> items = [];
     private readonly CancellationTokenSource cancellation = new();
@@ -40,7 +40,11 @@ public partial class UploadDocumentsDialog
 
         try
         {
+            // S5693 is about the size a request may carry. This limit is the product's (100 MB), enforced by the API
+            // as well, and the content is streamed in chunks rather than held whole.
+#pragma warning disable S5693
             await using var content = item.File.OpenReadStream(FileLimits.DefaultMaxFileSizeBytes, cancellation.Token);
+#pragma warning restore S5693
 
             await Documents.UploadAsync(
                 item.File.Name,

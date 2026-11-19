@@ -6,7 +6,7 @@ using OfficeRkyv.UI.Shared;
 
 namespace OfficeRkyv.UI.Components.Shared;
 
-public partial class DocumentDialog
+public sealed partial class DocumentDialog
 {
     /// <summary>The document to rename.</summary>
     [Parameter, EditorRequired]

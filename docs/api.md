@@ -15,8 +15,9 @@ Each aggregate has a folder under `Features/` with the same files:
 | `ArchiveMapper.cs` | A Mapperly mapper: requests to commands and queries, aggregates to DTOs and responses. |
 | `ArchivesServiceImpl.cs` | The gRPC service. It resolves the caller, maps, dispatches on `IMessageBus`, and maps back. No logic. |
 | `Handlers/` | One static handler class per command or query, the validators, and the existence check. |
+| `Errors/` | The feature's exceptions, one per refusal or missing resource, each with its error handler and the feature's `Add<Feature>ErrorHandlers`, which `AddOfficeRkyvApi` calls (see [Failures](#failures)). |
 
-What features share is under `Shared/`: `EntityBase` and `EntityStatus`, the exceptions, the error mapping, the caller (`Shared/Auth`), the text rules for validators, the snapshot registration, the telemetry subscription, the blob store for file content and the text beside it (`Shared/Blobs`), and what reads a file's text (`Shared/Extraction`: the extractor, the two OCR programs, the runner for external programs).
+What features share is under `Shared/`: `EntityBase` and `EntityStatus`, the error mapping (the dispatcher and the handlers of the failures no feature owns), the caller (`Shared/Auth`), the text rules for validators, the snapshot registration, the telemetry subscription, the blob store for file content and the text beside it (`Shared/Blobs`), and what reads a file's text (`Shared/Extraction`: the extractor, the two OCR programs, the runner for external programs).
 
 A feature does not need a service. `Features/TextExtraction` has an aggregate, its event, a message, a handler, a query, the plain document the search reads (`ContentText`) and a hosted service that fills it (`ContentTextIndexer`), and no gRPC service or mapper: nothing in the contract exposes the extraction yet, and the tests use the query. It is keyed by a file content's SHA-256 and not by a document, which sets it apart from the other aggregates: see [Background work](#background-work).
 
@@ -29,8 +30,8 @@ Every archive and document RPC, and `UpdateUser` and `DeleteUser`, is made by a 
 - **Not `[Authorize]`.** The authorization middleware answers with an HTTP 401 that the client turns into a status with a message of its own, past the one place that maps failures. A refusal here takes the ordinary path to a status, with our fixed text. The cost is one snapshot read per call.
 - **A service calls `RequireAsync` first,** before it reads anything of the request. The upload does it before it reads the header, so a refused upload stores no content. This is the one thing besides mapping a service does, and it owns no business rule.
 - **The owner is never a request field.** The service puts the caller into the command or query: `OwnerId` on what creates or lists (`CreateArchiveCommand`, `FindArchivesByOwnerQuery`, `FindInboxQuery`, `SearchDocumentsQuery`, `UploadHeader`), `CallerId` on a command on an existing aggregate, and `OwnerId` on `FindArchiveDocumentsQuery`.
-- **The existence check is also the ownership check.** `ArchiveExistence.RequireAsync` and `DocumentExistence.RequireAsync` take the caller, and throw `NotFoundException` when the aggregate is missing or its owner is someone else, before the version is looked at. Another user's resource is answered exactly as an unknown one. `FileDocumentHandler` treats an archive that is not the document's owner's the same way (`archive_owner_mismatch` is no longer produced; the code stays, since codes are never removed).
-- **Users are open except for changing one.** `ListUsers`, `FindUserById`, `FindUserByEmail` and `CreateUser` need no caller, because the landing page calls them signed out. `UpdateUser` and `DeleteUser` require one and throw `PermissionDeniedException` unless the caller is the user named, whether or not that user exists.
+- **The existence check is also the ownership check.** `ArchiveExistence.RequireAsync` and `DocumentExistence.RequireAsync` take the caller, and throw the feature's not-found exception (`ArchiveNotFoundException`, `DocumentNotFoundException`) when the aggregate is missing or its owner is someone else, before the version is looked at. Another user's resource is answered exactly as an unknown one. `FileDocumentHandler` treats an archive that is not the document's owner's the same way (`archive_owner_mismatch` is no longer produced; the code stays, since codes are never removed).
+- **Users are open except for changing one.** `ListUsers`, `FindUserById`, `FindUserByEmail` and `CreateUser` need no caller, because the landing page calls them signed out. `UpdateUser` and `DeleteUser` require one and throw `UserChangeDeniedException` unless the caller is the user named, whether or not that user exists.
 - **The bus stays caller-free.** Handlers never read an `HttpContext`. The development seed, the archive-deletion cascade and a later folder watcher name the user explicitly in the commands they send.
 
 ## Handlers
@@ -45,10 +46,10 @@ Queries are static handlers over `IQuerySession` (`FindArchivesByOwnerHandler`).
 
 Rules that hold for all of them:
 
-- **Unknown id is "not found", not "stale".** A command on an existing aggregate has a `ValidateAsync` step that calls the feature's existence check (`ArchiveExistence.RequireAsync`, with the command's `CallerId`). It runs before the stream is loaded at the expected version, so an unknown id, or one that belongs to someone else, throws `NotFoundException` instead of failing the version check.
+- **Unknown id is "not found", not "stale".** A command on an existing aggregate has a `ValidateAsync` step that calls the feature's existence check (`ArchiveExistence.RequireAsync`, with the command's `CallerId`). It runs before the stream is loaded at the expected version, so an unknown id, or one that belongs to someone else, throws `ArchiveNotFoundException` instead of failing the version check.
 - **Deleting is soft and idempotent.** Deletion appends an event and sets `EntityStatus.Deleted`. Deleting a deleted aggregate succeeds and appends nothing.
 - **No change, no event.** Renaming to the same name or filing into the same archive appends nothing.
-- **Handlers throw; they know nothing about gRPC.** A refused business rule is `InvariantViolationException` with a code; a missing resource is `NotFoundException`.
+- **Handlers throw; they know nothing about gRPC.** A refused business rule is the feature's exception for it (`ArchiveDeletedException`, which the feature's error handler maps to a reason code); a missing resource is the feature's not-found exception.
 - **Handlers do not log.** See [observability.md](observability.md).
 
 ### A streaming service method
@@ -138,19 +139,31 @@ What cannot be a validator is refused where it is found: the content of a file i
 
 ## Failures
 
-One place turns failures into gRPC statuses for every service: `UseApiErrorMapping` in `Shared/Errors`, called from `AddOfficeRkyvApi`.
+One place turns failures into gRPC statuses for every service: `ErrorStatusProvider` in `Shared/Errors`, registered by `UseApiErrorMapping`, which `AddOfficeRkyvApi` calls. What a failure becomes is decided by the part of the API that owns it, through an error handler:
 
-| Thrown | Status | Detail for the client |
-|---|---|---|
-| `FluentValidation.ValidationException` | `INVALID_ARGUMENT` | `BadRequest`: one field violation per rule, `field` in snake_case as in the `.proto`, `reason` a `ViolationCodes` value |
-| `InvariantViolationException` | `FAILED_PRECONDITION` | `ErrorInfo`: `reason` an `InvariantCodes` value, `domain` `ErrorDomain.Value` |
-| `DuplicateNaturalKeyException` | `ALREADY_EXISTS` | none |
-| `EventStreamUnexpectedMaxEventIdException` | `ABORTED` | none |
-| `NotFoundException` | `NOT_FOUND` | none |
-| `UnauthenticatedException` | `UNAUTHENTICATED` | none; the same text whatever the reason (no token, a token that does not verify or has expired, a user that is gone) |
-| `PermissionDeniedException` | `PERMISSION_DENIED` | none |
-| The client cancelled | `CANCELLED` | none, and not logged |
-| Anything else | `INTERNAL` | none; logged at Error with the exception |
+- **An error handler maps one exception type** to an `ApiError`: a gRPC status code and, for `FAILED_PRECONDITION`, a reason code. It derives from `ApiErrorHandler<TException>` and writes one `Handle` method. It returns `null` to decline a failure it does not cover.
+- **A feature registers its own handlers** in an `Add<Feature>ErrorHandlers` extension that `AddOfficeRkyvApi` calls, next to the feature's exceptions in `Features/<Feature>/Errors/`. A plugin would register its own the same way, with `AddApiErrorHandler<TException, THandler>()`.
+- **The dispatcher looks the failure up** in `ApiErrorCatalog`: by its exact type, then by each base type, so the most specific handler wins. Two handlers for one type, or one for `Exception` itself, stop the host at start (`ApiErrorCatalogStartCheck`).
+- **The status text is fixed by the dispatcher.** An `ApiError` has no message and no details of its own, so `FixedStatus` sets the one message of each code. A handler cannot put an exception's text on the wire.
+- **A failure nothing claims is `INTERNAL`**, logged at Error with the exception.
+
+| Owner | Thrown | Status | Detail for the client |
+|---|---|---|---|
+| Validation (Wolverine's middleware) | `FluentValidation.ValidationException` | `INVALID_ARGUMENT` | `BadRequest`: one field violation per rule, `field` in snake_case as in the `.proto`, `reason` a `ViolationCodes` value |
+| Shared | `DuplicateNaturalKeyException` (and the store's subclass) | `ALREADY_EXISTS` | none |
+| Shared | `EventStreamUnexpectedMaxEventIdException` | `ABORTED` | none |
+| Shared | `OperationCanceledException` when the client cancelled | `CANCELLED` | none, and not logged |
+| Shared/Auth | `UnauthenticatedException` | `UNAUTHENTICATED` | none; the same text whatever the reason (no token, a token that does not verify or has expired, a user that is gone) |
+| Archives | `ArchiveNotFoundException` | `NOT_FOUND` | none |
+| Archives | `ArchiveDeletedException` | `FAILED_PRECONDITION` | `ErrorInfo`, reason `archive_deleted` |
+| Documents | `DocumentNotFoundException` | `NOT_FOUND` | none |
+| Documents | `DocumentDeletedException` | `FAILED_PRECONDITION` | `ErrorInfo`, reason `document_deleted` |
+| Users | `UserNotFoundException` | `NOT_FOUND` | none |
+| Users | `UserDeletedException` | `FAILED_PRECONDITION` | `ErrorInfo`, reason `user_deleted` |
+| Users | `UserChangeDeniedException` | `PERMISSION_DENIED` | none |
+| Dispatcher | Anything else | `INTERNAL` | none; logged at Error with the exception |
+
+`ErrorInfo` details carry `domain` `ErrorDomain.Value`. Every feature exception has a handler, and `ApiErrorCoverageTests` fails the build when one does not.
 
 - **Status messages are our own fixed text.** An exception's message can hold SQL or paths, so it never reaches a client.
 - **Codes are stable wire values.** They live in `OfficeRkyv.Contracts` (`ViolationCodes`, `InvariantCodes`) so API and UI share them. Never reword one; clients key their text off it.
@@ -165,7 +178,7 @@ The required behaviour is the `api-error-mapping` spec in `openspec/specs`.
 3. Add the handler in `Handlers/`, in the shape that fits, with a validator if the command has input rules and the existence check if it names an existing aggregate.
 4. Add new events to the events file and an `Apply` for each on the aggregate.
 5. Add the service method: resolve the caller first (`CallerAccessor.RequireAsync`), then map, dispatch, map back. A command on an existing aggregate gets the caller as `CallerId`, and the existence check refuses what is not theirs.
-6. For a new refusal, add the code to `InvariantCodes` and its text on the UI side.
+6. For a new refusal, add the code to `InvariantCodes`, its text on the UI side, and an exception with its error handler in the feature's `Errors/` folder, registered by the feature's `Add<Feature>ErrorHandlers`. A refusal with no handler is an `INTERNAL` failure.
 7. For a new aggregate, add its snapshot to `AddAggregateSnapshots` and its service to `MapOfficeRkyvApi`.
 8. For a call that streams a file, follow [the streaming shape](#a-streaming-service-method): the service adapts the stream, and the rules live in the component it hands the stream to.
 9. Cover it with pipeline tests; see [testing.md](testing.md).
@@ -181,3 +194,4 @@ The required behaviour is the `api-error-mapping` spec in `openspec/specs`.
 - [add-sign-in](../openspec/changes/archive/2026-10-17-add-sign-in/design.md) (D1 to D4): the caller token, the caller resolved in the services, commands carrying the acting user, the open user service.
 - [add-document-text-extraction](../openspec/changes/archive/2026-10-17-add-document-text-extraction/design.md) (D1 to D7): background work as a message on a durable sequential queue, the kind of file read from its bytes, the per-page rule, an aggregate keyed by content hash, the text beside its blob, external programs run as processes, unread pages counted and missing programs not an error.
 - [add-document-content-search](../openspec/changes/archive/2026-10-23-add-document-content-search/design.md) (D1 to D4): the text of a content as a plain document keyed by its hash and written with the extraction's outcome, a title query and a text query under one limit, text matches ordered by title, existing extractions indexed at start from the kept text.
+- [feature-owned-error-handlers](../openspec/changes/archive/2026-11-19-feature-owned-error-handlers/design.md) (D1 to D7): one error handler per exception type, registered by its feature, the narrow `ApiError` the handlers return, and the dispatcher's catalog and start check.

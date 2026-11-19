@@ -25,7 +25,7 @@ The web side (the query spans, and one trace id from the UI through the API) is 
 ## Logging
 
 - **Log at the edges.** A log line is for the life of a host (started, listening, stopped, a setting applied) and for a failure nobody expected. The story of one request is in its trace, so handlers do not log.
-- **Expected refusals are not logged.** A validation failure, a missing resource, a refused business rule, an unauthenticated call and a refused user change are answers, not faults. Nor is a sign-in ticket that was redeemed or refused. `UseApiErrorMapping` filters Wolverine's gRPC interceptor to Error for that reason, and `ErrorStatusProvider` logs only what nothing else claimed.
+- **Expected refusals are not logged.** A validation failure, a missing resource, a refused business rule, an unauthenticated call and a refused user change are answers, not faults. Nor is a sign-in ticket that was redeemed or refused. `UseApiErrorMapping` filters Wolverine's gRPC interceptor to Error for that reason, and `ErrorStatusProvider` logs only what no error handler claimed.
 - **Levels:**
   - Information: the life of a host, such as the OCR programs found at start with their versions and languages (`OcrProgramsStartCheck`).
   - Warning: a fault the app continues after, such as an unreadable settings file, unfinished files found and removed from the blob store's `tmp` folder at start, the OCR programs missing at start (scanned pages will not be read), or an OCR program that failed or ran out of time on a page (the content hash, the page number and the exit code).
@@ -37,13 +37,15 @@ The web side (the query spans, and one trace id from the UI through the API) is 
 Declare the message as a partial method on the type that logs, which becomes `partial`. Keep the methods together at the end of the type.
 
 ```csharp
-internal sealed partial class ErrorStatusProvider(ILogger<ErrorStatusProvider> logger) : IGrpcStatusDetailsProvider
+internal sealed partial class ErrorStatusProvider(ApiErrorCatalog catalog, ILogger<ErrorStatusProvider> logger)
+    : IGrpcStatusDetailsProvider
 {
-    private RpcStatus Unexpected(Exception exception, ServerCallContext context)
+    public RpcStatus? BuildStatus(Exception exception, ServerCallContext context)
     {
+        // ... error handlers first; a failure nothing claims is unexpected:
         LogUnhandledException(logger, exception, context.Method);
 
-        return Plain(StatusCode.Internal, "An unexpected error occurred.");
+        return FixedStatus.Unexpected();
     }
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Unhandled exception in gRPC call {Method}")]

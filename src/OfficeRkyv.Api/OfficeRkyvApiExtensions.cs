@@ -1,7 +1,10 @@
 using OfficeRkyv.Api.Features.Archives;
+using OfficeRkyv.Api.Features.Archives.Errors;
 using OfficeRkyv.Api.Features.Documents;
+using OfficeRkyv.Api.Features.Documents.Errors;
 using OfficeRkyv.Api.Features.TextExtraction;
 using OfficeRkyv.Api.Features.Users;
+using OfficeRkyv.Api.Features.Users.Errors;
 using OfficeRkyv.Api.Shared;
 using OfficeRkyv.Api.Shared.Auth;
 using OfficeRkyv.Api.Shared.Blobs;
@@ -44,6 +47,9 @@ public static class OfficeRkyvApiExtensions
     )
     {
         builder.Services.AddCallerAuthentication(callerTokenKey);
+        builder.Services.AddArchiveErrorHandlers();
+        builder.Services.AddDocumentErrorHandlers();
+        builder.Services.AddUserErrorHandlers();
 
         builder
             .Services.AddFisher(options =>

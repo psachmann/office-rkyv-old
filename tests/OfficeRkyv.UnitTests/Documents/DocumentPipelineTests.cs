@@ -2,11 +2,13 @@ using FluentValidation;
 using JasperFx.Events;
 using Microsoft.Extensions.DependencyInjection;
 using OfficeRkyv.Api.Features.Archives;
+using OfficeRkyv.Api.Features.Archives.Errors;
 using OfficeRkyv.Api.Features.Documents;
+using OfficeRkyv.Api.Features.Documents.Errors;
 using OfficeRkyv.Api.Features.Documents.Handlers;
 using OfficeRkyv.Api.Features.Users;
+using OfficeRkyv.Api.Features.Users.Errors;
 using OfficeRkyv.Api.Shared;
-using OfficeRkyv.Api.Shared.Exceptions;
 using OfficeRkyv.Contracts;
 using Wolverine;
 
@@ -118,7 +120,7 @@ public sealed class DocumentPipelineTests : IAsyncDisposable
     {
         await Assert
             .That(async () => await Bus.InvokeAsync<Document>(TestDocuments.Command(Guid.NewGuid(), "Invoice")))
-            .Throws<NotFoundException>();
+            .Throws<UserNotFoundException>();
     }
 
     [Test]
@@ -127,9 +129,8 @@ public sealed class DocumentPipelineTests : IAsyncDisposable
         var alice = await CreateUser();
         await Bus.InvokeAsync(new DeleteUserCommand(alice.Id, alice.Version));
 
-        var failure = await Assert.That(async () => await CreateDocument(alice)).Throws<InvariantViolationException>();
+        await Assert.That(async () => await CreateDocument(alice)).Throws<UserDeletedException>();
 
-        await Assert.That(failure!.Code).IsEqualTo(InvariantCodes.UserDeleted);
         await Assert.That(await Inbox(alice)).IsEmpty();
     }
 
@@ -224,13 +225,11 @@ public sealed class DocumentPipelineTests : IAsyncDisposable
         await Bus.InvokeAsync(new DeleteDocumentCommand(created.Id, created.Version, alice.Id));
         var deleted = await Reload(created);
 
-        var failure = await Assert
+        await Assert
             .That(async () =>
                 await Bus.InvokeAsync(new RenameDocumentCommand(created.Id, deleted.Version, "Back", alice.Id))
             )
-            .Throws<InvariantViolationException>();
-
-        await Assert.That(failure!.Code).IsEqualTo(InvariantCodes.DocumentDeleted);
+            .Throws<DocumentDeletedException>();
     }
 
     [Test]
@@ -242,7 +241,7 @@ public sealed class DocumentPipelineTests : IAsyncDisposable
             .That(async () =>
                 await Bus.InvokeAsync(new RenameDocumentCommand(Guid.NewGuid(), version, "Ghost", Guid.NewGuid()))
             )
-            .Throws<NotFoundException>();
+            .Throws<DocumentNotFoundException>();
     }
 
     [Test]
@@ -409,7 +408,7 @@ public sealed class DocumentPipelineTests : IAsyncDisposable
                     new FileDocumentCommand(document.Id, document.Version, Guid.NewGuid(), alice.Id)
                 )
             )
-            .Throws<NotFoundException>();
+            .Throws<ArchiveNotFoundException>();
 
         await Assert.That(await Inbox(alice)).Count().IsEqualTo(1);
     }
@@ -422,15 +421,13 @@ public sealed class DocumentPipelineTests : IAsyncDisposable
         var document = await CreateDocument(alice);
         await MarkDeleted(archive);
 
-        var failure = await Assert
+        await Assert
             .That(async () =>
                 await Bus.InvokeAsync<Document>(
                     new FileDocumentCommand(document.Id, document.Version, archive.Id, alice.Id)
                 )
             )
-            .Throws<InvariantViolationException>();
-
-        await Assert.That(failure!.Code).IsEqualTo(InvariantCodes.ArchiveDeleted);
+            .Throws<ArchiveDeletedException>();
         await Assert.That((await Reload(document)).ArchiveId).IsNull();
     }
 
@@ -449,7 +446,7 @@ public sealed class DocumentPipelineTests : IAsyncDisposable
                     new FileDocumentCommand(document.Id, document.Version, bobsArchive.Id, alice.Id)
                 )
             )
-            .Throws<NotFoundException>();
+            .Throws<ArchiveNotFoundException>();
 
         await Assert.That(await Inbox(alice)).Count().IsEqualTo(1);
         await Assert.That(await Contents(bobsArchive)).IsEmpty();
@@ -470,7 +467,7 @@ public sealed class DocumentPipelineTests : IAsyncDisposable
                     new FileDocumentCommand(document.Id, document.Version, bobsArchive.Id, alice.Id)
                 )
             )
-            .Throws<NotFoundException>();
+            .Throws<ArchiveNotFoundException>();
     }
 
     // ---- another user's documents ----
@@ -489,20 +486,20 @@ public sealed class DocumentPipelineTests : IAsyncDisposable
             .That(async () =>
                 await Bus.InvokeAsync(new RenameDocumentCommand(document.Id, document.Version, "Mine", bob.Id))
             )
-            .Throws<NotFoundException>();
+            .Throws<DocumentNotFoundException>();
         await Assert
             .That(async () => await Bus.InvokeAsync(new DeleteDocumentCommand(document.Id, document.Version, bob.Id)))
-            .Throws<NotFoundException>();
+            .Throws<DocumentNotFoundException>();
         await Assert
             .That(async () =>
                 await Bus.InvokeAsync<Document>(
                     new FileDocumentCommand(document.Id, document.Version, bobsArchive.Id, bob.Id)
                 )
             )
-            .Throws<NotFoundException>();
+            .Throws<DocumentNotFoundException>();
         await Assert
             .That(async () => await Bus.InvokeAsync(new UnfileDocumentCommand(document.Id, document.Version, bob.Id)))
-            .Throws<NotFoundException>();
+            .Throws<DocumentNotFoundException>();
 
         await Assert.That(await EventCount(document.Id)).IsEqualTo(events);
         await Assert.That((await Reload(document)).Title).IsEqualTo("Invoice");
@@ -535,15 +532,13 @@ public sealed class DocumentPipelineTests : IAsyncDisposable
         await Bus.InvokeAsync(new DeleteDocumentCommand(document.Id, document.Version, alice.Id));
         var deleted = await Reload(document);
 
-        var failure = await Assert
+        await Assert
             .That(async () =>
                 await Bus.InvokeAsync<Document>(
                     new FileDocumentCommand(document.Id, deleted.Version, archive.Id, alice.Id)
                 )
             )
-            .Throws<InvariantViolationException>();
-
-        await Assert.That(failure!.Code).IsEqualTo(InvariantCodes.DocumentDeleted);
+            .Throws<DocumentDeletedException>();
     }
 
     [Test]
@@ -575,7 +570,7 @@ public sealed class DocumentPipelineTests : IAsyncDisposable
             .That(async () =>
                 await Bus.InvokeAsync<Document>(new FileDocumentCommand(Guid.NewGuid(), 1, archive.Id, alice.Id))
             )
-            .Throws<NotFoundException>();
+            .Throws<DocumentNotFoundException>();
     }
 
     // ---- unfiling ----
@@ -615,11 +610,9 @@ public sealed class DocumentPipelineTests : IAsyncDisposable
         await Bus.InvokeAsync(new DeleteDocumentCommand(document.Id, document.Version, alice.Id));
         var deleted = await Reload(document);
 
-        var failure = await Assert
+        await Assert
             .That(async () => await Bus.InvokeAsync(new UnfileDocumentCommand(document.Id, deleted.Version, alice.Id)))
-            .Throws<InvariantViolationException>();
-
-        await Assert.That(failure!.Code).IsEqualTo(InvariantCodes.DocumentDeleted);
+            .Throws<DocumentDeletedException>();
     }
 
     // ---- returning to the inbox (the cascade's per-document step) ----

@@ -1,3 +1,5 @@
+using OfficeRkyv.Api.Features.Archives.Errors;
+
 namespace OfficeRkyv.Api.Features.Archives.Handlers;
 
 internal static class ArchiveExistence
@@ -15,7 +17,7 @@ internal static class ArchiveExistence
     {
         if (await session.LoadAsync<Archive>(archiveId) is not { } archive || archive.OwnerId != callerId)
         {
-            throw new NotFoundException($"Archive '{archiveId}' does not exist.");
+            throw new ArchiveNotFoundException(archiveId);
         }
     }
 }

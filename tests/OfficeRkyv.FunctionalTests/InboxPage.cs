@@ -7,8 +7,16 @@ namespace OfficeRkyv.FunctionalTests;
 /// The inbox page as a person uses it: the documents that are in no archive, and the action that brings new ones in.
 /// Only this page offers "New document"; a new document always lands here.
 /// </summary>
-public sealed class InboxPage(IPage page) : DocumentListPage(page)
+public sealed class InboxPage : DocumentListPage
 {
+    private readonly IPage page;
+
+    public InboxPage(IPage page)
+        : base(page)
+    {
+        this.page = page;
+    }
+
     /// <summary>One chosen file: its name, its bytes and the type the browser would declare for it.</summary>
     public sealed record UploadFile(string Name, byte[] Content, string MimeType = "application/pdf");
 

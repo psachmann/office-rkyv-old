@@ -81,7 +81,7 @@ public sealed class ContentTextIndexerPipelineTests
     [Test]
     public async Task StartingAgain_ChangesNothing()
     {
-        var (first, alice, document) = await DataFromBeforeAsync();
+        var (first, alice, _) = await DataFromBeforeAsync();
         await using var _ = first;
 
         await using var second = await PipelineHost.StartAsync(databasePath: first.DatabasePath, ocr: new FakeOcr());

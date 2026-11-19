@@ -1,5 +1,6 @@
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
+using OfficeRkyv.Api.Features.Users.Errors;
 using OfficeRkyv.Api.Shared.Auth;
 using Wolverine;
 
@@ -71,7 +72,7 @@ public class UsersServiceImpl(IMessageBus bus, CallerAccessor caller) : UsersSer
     {
         if (await caller.RequireAsync(context) != userId)
         {
-            throw new PermissionDeniedException($"The caller may not change user '{userId}'.");
+            throw new UserChangeDeniedException(userId);
         }
     }
 }

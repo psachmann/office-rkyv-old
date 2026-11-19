@@ -117,7 +117,10 @@ public class DocumentActionsTests(AppHostFixture fixture) : PageTest
         await SignIn.OpenNewUsersInboxAsync(BaseAddress, $"Xena {Guid.NewGuid():n}");
         // Larger than one 64 KB chunk, and not made of one repeated byte.
         var content = new byte[200_000];
-        new Random(42).NextBytes(content);
+        for (var index = 0; index < content.Length; index++)
+        {
+            content[index] = (byte)(index * 31 + 42);
+        }
         await Inbox.UploadAsync(new InboxPage.UploadFile("scan.pdf", content));
         await Expect(Inbox.UploadState("scan.pdf")).ToHaveTextAsync("Done");
         await Inbox.CloseUploadDialogAsync();

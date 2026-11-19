@@ -17,8 +17,6 @@ public class SearchTests(AppHostFixture fixture) : PageTest
 
     private InboxPage Inbox => new(Page);
 
-    private ArchivePage Archive => new(Page);
-
     private SidebarPage Sidebar => new(Page);
 
     private DocumentListPage Documents => new(Page);
@@ -177,7 +175,7 @@ public class SearchTests(AppHostFixture fixture) : PageTest
         await Search.Result("Invoice March").ClickAsync();
 
         await Expect(Search.Dialog).ToBeHiddenAsync();
-        await Expect(Page).ToHaveURLAsync(new Regex("/inbox$"));
+        await Expect(Page).ToHaveURLAsync(PageAddress.Inbox());
         await Expect(Documents.Heading).ToHaveTextAsync("Inbox");
     }
 
@@ -344,7 +342,10 @@ public class SearchTests(AppHostFixture fixture) : PageTest
 
                 break;
             }
-            catch (PlaywrightException) { }
+            catch (PlaywrightException)
+            {
+                // The page is not interactive until its circuit connects, so the click may find nothing yet: try again.
+            }
         }
 
         await Expect(Page.GetByRole(AriaRole.Textbox, new() { Name = "Dokumente durchsuchen" })).ToBeVisibleAsync();

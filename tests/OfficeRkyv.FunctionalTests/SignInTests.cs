@@ -17,8 +17,6 @@ public class SignInTests(AppHostFixture fixture) : PageTest
 
     private InboxPage Inbox => new(Page);
 
-    private ArchivePage Archive => new(Page);
-
     private SidebarPage Sidebar => new(Page);
 
     private DocumentListPage Documents => new(Page);
@@ -39,7 +37,7 @@ public class SignInTests(AppHostFixture fixture) : PageTest
 
         await SignIn.UserCard(name).ClickAsync();
 
-        await Expect(Page).ToHaveURLAsync(new Regex("/inbox$"));
+        await Expect(Page).ToHaveURLAsync(PageAddress.Inbox());
         await Expect(Sidebar.SignedInName).ToHaveTextAsync(name);
         await Expect(Sidebar.InboxEntry).ToHaveAttributeAsync("aria-current", "page");
     }
@@ -120,7 +118,7 @@ public class SignInTests(AppHostFixture fixture) : PageTest
 
         await Page.GotoAsync(BaseAddress);
 
-        await Expect(Page).ToHaveURLAsync(new Regex("/inbox$"));
+        await Expect(Page).ToHaveURLAsync(PageAddress.Inbox());
         await Expect(Sidebar.SignedInName).ToHaveTextAsync(name);
     }
 

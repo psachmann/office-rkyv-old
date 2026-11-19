@@ -55,6 +55,10 @@ public sealed class PipelineHost : IAsyncDisposable
 
     public IDocumentStore Store => host.Services.GetRequiredService<IDocumentStore>();
 
+    /// <summary>The error handlers this host composed, as the gRPC error mapping sees them.</summary>
+    public IEnumerable<OfficeRkyv.Api.Shared.Errors.IApiErrorHandler> ErrorHandlers =>
+        host.Services.GetServices<OfficeRkyv.Api.Shared.Errors.IApiErrorHandler>();
+
     /// <summary>The database file, for starting a host on the same data once this one is stopped.</summary>
     public string DatabasePath => path;
 

@@ -2,10 +2,11 @@ using FluentValidation;
 using JasperFx.Events;
 using Microsoft.Extensions.DependencyInjection;
 using OfficeRkyv.Api.Features.Archives;
+using OfficeRkyv.Api.Features.Archives.Errors;
 using OfficeRkyv.Api.Features.Archives.Handlers;
 using OfficeRkyv.Api.Features.Users;
+using OfficeRkyv.Api.Features.Users.Errors;
 using OfficeRkyv.Api.Shared;
-using OfficeRkyv.Api.Shared.Exceptions;
 using OfficeRkyv.Contracts;
 using Wolverine;
 
@@ -119,7 +120,7 @@ public sealed class ArchivePipelineTests : IAsyncDisposable
     {
         await Assert
             .That(async () => await Bus.InvokeAsync<Archive>(new CreateArchiveCommand(Guid.NewGuid(), "Taxes")))
-            .Throws<NotFoundException>();
+            .Throws<UserNotFoundException>();
     }
 
     [Test]
@@ -128,11 +129,10 @@ public sealed class ArchivePipelineTests : IAsyncDisposable
         var alice = await CreateUser();
         await Bus.InvokeAsync(new DeleteUserCommand(alice.Id, alice.Version));
 
-        var failure = await Assert
+        await Assert
             .That(async () => await Bus.InvokeAsync<Archive>(new CreateArchiveCommand(alice.Id, "Taxes")))
-            .Throws<InvariantViolationException>();
+            .Throws<UserDeletedException>();
 
-        await Assert.That(failure!.Code).IsEqualTo(InvariantCodes.UserDeleted);
         await Assert.That(await ArchivesOf(alice)).IsEmpty();
     }
 
@@ -199,13 +199,11 @@ public sealed class ArchivePipelineTests : IAsyncDisposable
         var created = await CreateArchive(alice, "Taxes");
         await MarkDeleted(created);
 
-        var failure = await Assert
+        await Assert
             .That(async () =>
                 await Bus.InvokeAsync(new RenameArchiveCommand(created.Id, created.Version + 1, "Back", alice.Id))
             )
-            .Throws<InvariantViolationException>();
-
-        await Assert.That(failure!.Code).IsEqualTo(InvariantCodes.ArchiveDeleted);
+            .Throws<ArchiveDeletedException>();
     }
 
     [Test]
@@ -217,7 +215,7 @@ public sealed class ArchivePipelineTests : IAsyncDisposable
             .That(async () =>
                 await Bus.InvokeAsync(new RenameArchiveCommand(Guid.NewGuid(), version, "Ghost", Guid.NewGuid()))
             )
-            .Throws<NotFoundException>();
+            .Throws<ArchiveNotFoundException>();
     }
 
     [Test]
@@ -248,7 +246,7 @@ public sealed class ArchivePipelineTests : IAsyncDisposable
             .That(async () =>
                 await Bus.InvokeAsync(new RenameArchiveCommand(created.Id, created.Version, "Mine", bob.Id))
             )
-            .Throws<NotFoundException>();
+            .Throws<ArchiveNotFoundException>();
 
         await Assert.That((await ArchivesOf(alice)).Single().Name).IsEqualTo("Taxes");
     }
@@ -262,7 +260,7 @@ public sealed class ArchivePipelineTests : IAsyncDisposable
 
         await Assert
             .That(async () => await Bus.InvokeAsync(new DeleteArchiveCommand(created.Id, created.Version, bob.Id)))
-            .Throws<NotFoundException>();
+            .Throws<ArchiveNotFoundException>();
 
         await Assert.That((await ArchivesOf(alice)).Select(archive => archive.Name)).IsEquivalentTo(["Taxes"]);
     }

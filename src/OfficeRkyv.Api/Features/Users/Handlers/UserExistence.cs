@@ -1,3 +1,5 @@
+using OfficeRkyv.Api.Features.Users.Errors;
+
 namespace OfficeRkyv.Api.Features.Users.Handlers;
 
 internal static class UserExistence
@@ -12,22 +14,21 @@ internal static class UserExistence
     {
         if (await session.LoadAsync<User>(userId) is null)
         {
-            throw new NotFoundException($"User '{userId}' does not exist.");
+            throw new UserNotFoundException(userId);
         }
     }
 
     /// <summary>
     /// For work done on behalf of a user, such as creating something they own: the user must exist
-    /// (<see cref="NotFoundException"/>) and must not be deleted (<c>user_deleted</c>).
+    /// (<see cref="Errors.UserNotFoundException"/>) and must not be deleted (<see cref="Errors.UserDeletedException"/>).
     /// </summary>
     public static async Task RequireActiveAsync(IQuerySession session, Guid userId)
     {
-        var user = await session.LoadAsync<User>(userId)
-            ?? throw new NotFoundException($"User '{userId}' does not exist.");
+        var user = await session.LoadAsync<User>(userId) ?? throw new UserNotFoundException(userId);
 
         if (user.Status is EntityStatus.Deleted)
         {
-            throw new InvariantViolationException(InvariantCodes.UserDeleted);
+            throw new UserDeletedException(userId);
         }
     }
 }

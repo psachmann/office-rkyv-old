@@ -1,3 +1,5 @@
+using OfficeRkyv.Api.Features.Users.Errors;
+
 namespace OfficeRkyv.Api.Features.Users.Handlers;
 
 public static class UpdateUserHandler
@@ -14,7 +16,7 @@ public static class UpdateUserHandler
     {
         if (user.Status is EntityStatus.Deleted)
         {
-            throw new InvariantViolationException(InvariantCodes.UserDeleted);
+            throw new UserDeletedException(user.Id);
         }
 
         if (user.DisplayName != command.DisplayName)

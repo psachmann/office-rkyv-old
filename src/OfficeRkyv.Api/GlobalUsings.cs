@@ -7,7 +7,6 @@ global using JasperFx.Events.Projections;
 global using OfficeRkyv.Api.Features.Archives;
 global using OfficeRkyv.Api.Features.Documents;
 global using OfficeRkyv.Api.Shared;
-global using OfficeRkyv.Api.Shared.Exceptions;
 global using OfficeRkyv.Contracts;
 global using OfficeRkyv.Contracts.Archives;
 global using OfficeRkyv.Contracts.Documents;

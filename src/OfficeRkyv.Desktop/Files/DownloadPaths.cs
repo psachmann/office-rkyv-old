@@ -32,14 +32,9 @@ internal static class DownloadPaths
         var stem = Path.GetFileNameWithoutExtension(safe);
         var extension = Path.GetExtension(safe);
 
-        for (var number = 1; ; number++)
-        {
-            candidate = Path.Combine(directory, $"{stem} ({number}){extension}");
-
-            if (!exists(candidate))
-            {
-                return candidate;
-            }
-        }
+        return Enumerable
+            .Range(1, int.MaxValue)
+            .Select(number => Path.Combine(directory, $"{stem} ({number}){extension}"))
+            .First(path => !exists(path));
     }
 }

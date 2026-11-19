@@ -74,7 +74,11 @@ internal static class TestDocuments
     public static byte[] Bytes(int length)
     {
         var bytes = new byte[length];
-        new Random(length).NextBytes(bytes);
+
+        for (var index = 0; index < length; index++)
+        {
+            bytes[index] = (byte)(index * 31 + length);
+        }
 
         return bytes;
     }

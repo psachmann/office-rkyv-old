@@ -24,7 +24,7 @@ public sealed class OcrProgramsStartCheckTests
     private static ProgramResult TesseractAnswers(IReadOnlyList<string> arguments, params string[] installed) =>
         arguments[0] == "--version" ? Ok(TesseractVersion) : Ok(Languages(installed));
 
-    private static async Task<List<(LogLevel Level, string Message)>> RunAsync(
+    private static async Task<List<(LogLevel Level, string Message)>> StartCheckAsync(
         Func<string, IReadOnlyList<string>, ProgramResult> answer,
         string languages = "deu+eng"
     )
@@ -42,7 +42,7 @@ public sealed class OcrProgramsStartCheckTests
     [Test]
     public async Task BothProgramsAndAllLanguages_LogOneInformationWithTheVersionsAndLanguages()
     {
-        var entries = await RunAsync(
+        var entries = await StartCheckAsync(
             (program, arguments) =>
                 program == "tesseract" ? TesseractAnswers(arguments, "deu", "eng", "osd") : Ok(error: PdftoppmVersion)
         );
@@ -57,7 +57,7 @@ public sealed class OcrProgramsStartCheckTests
     [Test]
     public async Task ATesseractThatIsMissing_LogsOneWarning_ThatNamesIt()
     {
-        var entries = await RunAsync(
+        var entries = await StartCheckAsync(
             (program, _) => program == "tesseract" ? NotInstalled : Ok(error: PdftoppmVersion)
         );
 
@@ -71,7 +71,7 @@ public sealed class OcrProgramsStartCheckTests
     [Test]
     public async Task APdftoppmThatIsMissing_LogsOneWarning_ThatNamesIt()
     {
-        var entries = await RunAsync(
+        var entries = await StartCheckAsync(
             (program, arguments) => program == "tesseract" ? TesseractAnswers(arguments, "deu", "eng") : NotInstalled
         );
 
@@ -84,7 +84,7 @@ public sealed class OcrProgramsStartCheckTests
     [Test]
     public async Task BothMissing_LogOneWarning_ThatNamesBoth()
     {
-        var entries = await RunAsync((_, _) => NotInstalled);
+        var entries = await StartCheckAsync((_, _) => NotInstalled);
 
         var entry = entries.Single();
         await Assert.That(entry.Level).IsEqualTo(LogLevel.Warning);
@@ -95,7 +95,7 @@ public sealed class OcrProgramsStartCheckTests
     [Test]
     public async Task ALanguageThatIsNotInstalled_LogsOneWarning_ThatNamesIt()
     {
-        var entries = await RunAsync(
+        var entries = await StartCheckAsync(
             (program, arguments) =>
                 program == "tesseract" ? TesseractAnswers(arguments, "eng", "osd") : Ok(error: PdftoppmVersion)
         );
@@ -109,7 +109,7 @@ public sealed class OcrProgramsStartCheckTests
     [Test]
     public async Task AProgramThatFails_LogsOneWarning_WithItsExitCode()
     {
-        var entries = await RunAsync(
+        var entries = await StartCheckAsync(
             (program, arguments) =>
                 program == "tesseract"
                     ? TesseractAnswers(arguments, "deu", "eng")
@@ -124,7 +124,7 @@ public sealed class OcrProgramsStartCheckTests
     [Test]
     public async Task OnlyTheConfiguredLanguages_AreRequired()
     {
-        var entries = await RunAsync(
+        var entries = await StartCheckAsync(
             (program, arguments) =>
                 program == "tesseract" ? TesseractAnswers(arguments, "eng") : Ok(error: PdftoppmVersion),
             languages: "eng"

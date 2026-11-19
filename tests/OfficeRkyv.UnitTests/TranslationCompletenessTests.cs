@@ -69,12 +69,9 @@ public sealed partial class TranslationCompletenessTests
 
         foreach (var (assembly, baseName) in Resources())
         {
-            foreach (var culture in Translations)
+            foreach (var culture in Translations.Where(culture => Texts(assembly, baseName, culture) is null))
             {
-                if (Texts(assembly, baseName, culture) is null)
-                {
-                    missing.Add($"{baseName} ({culture.Name})");
-                }
+                missing.Add($"{baseName} ({culture.Name})");
             }
         }
 

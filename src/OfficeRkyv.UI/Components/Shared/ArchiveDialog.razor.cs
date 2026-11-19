@@ -6,7 +6,7 @@ using OfficeRkyv.UI.Shared;
 
 namespace OfficeRkyv.UI.Components.Shared;
 
-public partial class ArchiveDialog
+public sealed partial class ArchiveDialog
 {
     /// <summary>The archive to rename. Null creates a new one, for the signed-in user.</summary>
     [Parameter]

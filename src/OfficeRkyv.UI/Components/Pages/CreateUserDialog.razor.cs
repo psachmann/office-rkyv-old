@@ -4,7 +4,7 @@ using OfficeRkyv.Contracts.Users;
 
 namespace OfficeRkyv.UI.Components.Pages;
 
-public partial class CreateUserDialog
+public sealed partial class CreateUserDialog
 {
     private readonly CreateUserModel model = new();
     private IMutation<CreateUserRequest, UserDto> createUser = null!;

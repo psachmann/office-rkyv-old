@@ -36,11 +36,8 @@ public static class Extensions
             http.AddServiceDiscovery();
         });
 
-        // Uncomment the following to restrict the allowed schemes for service discovery.
-        // builder.Services.Configure<ServiceDiscoveryOptions>(options =>
-        // {
-        //     options.AllowedSchemes = ["https"];
-        // });
+        // To restrict the schemes service discovery may use, set ServiceDiscoveryOptions.AllowedSchemes
+        // (for example to "https") in a Configure<ServiceDiscoveryOptions> call.
 
         return builder;
     }
@@ -70,8 +67,8 @@ public static class Extensions
                             !context.Request.Path.StartsWithSegments(HealthEndpointPath)
                             && !context.Request.Path.StartsWithSegments(AlivenessEndpointPath)
                     )
-                    // Uncomment the following line to enable gRPC instrumentation (requires the OpenTelemetry.Instrumentation.GrpcNetClient package)
-                    //.AddGrpcClientInstrumentation()
+                    // gRPC client instrumentation needs the OpenTelemetry.Instrumentation.GrpcNetClient package;
+                    // add AddGrpcClientInstrumentation() here once that package is referenced.
                     .AddHttpClientInstrumentation();
             });
 
@@ -80,7 +77,7 @@ public static class Extensions
         return builder;
     }
 
-    private static TBuilder AddOpenTelemetryExporters<TBuilder>(this TBuilder builder)
+    private static void AddOpenTelemetryExporters<TBuilder>(this TBuilder builder)
         where TBuilder : IHostApplicationBuilder
     {
         var useOtlpExporter = !string.IsNullOrWhiteSpace(builder.Configuration["OTEL_EXPORTER_OTLP_ENDPOINT"]);
@@ -90,14 +87,8 @@ public static class Extensions
             builder.Services.AddOpenTelemetry().UseOtlpExporter();
         }
 
-        // Uncomment the following lines to enable the Azure Monitor exporter (requires the Azure.Monitor.OpenTelemetry.AspNetCore package)
-        //if (!string.IsNullOrEmpty(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_STRING"]))
-        //{
-        //    builder.Services.AddOpenTelemetry()
-        //       .UseAzureMonitor();
-        //}
-
-        return builder;
+        // The Azure Monitor exporter needs the Azure.Monitor.OpenTelemetry.AspNetCore package. When it is referenced,
+        // use it when APPLICATIONINSIGHTS_CONNECTION_STRING is set, with AddOpenTelemetry().UseAzureMonitor().
     }
 
     public static TBuilder AddDefaultHealthChecks<TBuilder>(this TBuilder builder)

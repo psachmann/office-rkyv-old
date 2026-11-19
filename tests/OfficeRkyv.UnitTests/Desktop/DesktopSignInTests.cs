@@ -10,6 +10,9 @@ namespace OfficeRkyv.UnitTests.Desktop;
 [SupportedOSPlatform("linux")]
 public sealed class DesktopSignInTests
 {
+    // The host the tests address; a name, not a real server.
+    private const string Host = "localhost";
+
     private static async Task<Guid?> SignedInOf(DesktopSignIn signIn) =>
         SignedInUser.IdOf((await signIn.GetAuthenticationStateAsync()).User);
 
@@ -96,12 +99,12 @@ public sealed class DesktopSignInTests
         await service.SignOutAsync();
 
         await Assert.That(await SignedInOf(signIn)).IsNull();
-        await Assert.That(navigation.Visited).IsEquivalentTo(["http://localhost/"]);
+        await Assert.That(navigation.Visited).IsEquivalentTo([$"https://{Host}/"]);
     }
 
     private sealed class RecordingNavigation : NavigationManager
     {
-        public RecordingNavigation() => Initialize("http://localhost/", "http://localhost/inbox");
+        public RecordingNavigation() => Initialize($"https://{Host}/", $"https://{Host}/inbox");
 
         public List<string> Visited { get; } = [];
 

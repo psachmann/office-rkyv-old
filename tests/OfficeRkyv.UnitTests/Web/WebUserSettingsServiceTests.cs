@@ -11,6 +11,9 @@ namespace OfficeRkyv.UnitTests.Web;
 
 public sealed class WebUserSettingsServiceTests
 {
+    // The host the tests address; a name, not a real server.
+    private const string Host = "localhost";
+
     private readonly FakeJs js = new();
     private readonly FakeNavigation navigation = new("https://localhost/");
 
@@ -113,7 +116,7 @@ public sealed class WebUserSettingsServiceTests
     [Test]
     public async Task ChangingTheCulture_NavigatesToTheCultureEndpoint_BackToTheCurrentPage_WithAForcedReload()
     {
-        var page = new FakeNavigation("https://localhost/settings");
+        var page = new FakeNavigation($"https://{Host}/settings");
         var service = CreateService(page);
         var seen = Observe(service);
 
@@ -131,7 +134,7 @@ public sealed class WebUserSettingsServiceTests
     [Test]
     public async Task TheRedirectKeepsTheWholePath_IncludingASelectedArchive()
     {
-        var page = new FakeNavigation("https://localhost/users/42/archives/7");
+        var page = new FakeNavigation($"https://{Host}/users/42/archives/7");
         var service = CreateService(page);
 
         await service.SetCultureAsync(new CultureInfo("en"));
@@ -210,7 +213,7 @@ public sealed class WebUserSettingsServiceTests
 
     private sealed class FakeNavigation : NavigationManager
     {
-        public FakeNavigation(string uri) => Initialize("https://localhost/", uri);
+        public FakeNavigation(string uri) => Initialize($"https://{Host}/", uri);
 
         public List<(string Uri, bool ForceLoad)> Navigations { get; } = [];
 

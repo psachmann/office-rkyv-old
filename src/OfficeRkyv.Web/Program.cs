@@ -121,7 +121,13 @@ app.MapGet("/culture/set", (string culture, string? redirectUri, HttpContext con
     context.Response.Cookies.Append(
         CookieRequestCultureProvider.DefaultCookieName,
         CookieRequestCultureProvider.MakeCookieValue(new RequestCulture(culture)),
-        new CookieOptions { Expires = DateTimeOffset.UtcNow.AddYears(1), IsEssential = true }
+        new CookieOptions
+        {
+            Expires = DateTimeOffset.UtcNow.AddYears(1),
+            IsEssential = true,
+            HttpOnly = true,
+            Secure = true,
+        }
     );
 
     var target =
@@ -143,12 +149,17 @@ app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode()
     .AddAdditionalAssemblies(typeof(OfficeRkyv.UI.Components.Layout.MainLayout).Assembly);
 
-app.Run();
+await app.RunAsync();
 
 static void AddApiClient<TClient>(IServiceCollection services, byte[] callerTokenKey)
     where TClient : class
 {
-    var builder = services.AddWolverineGrpcClient<TClient>(options => options.Address = new Uri("https://api-svc"));
+    // The API's name in the AppHost; service discovery turns it into the address of the running process.
+    const string apiServiceName = "api-svc";
+
+    var builder = services.AddWolverineGrpcClient<TClient>(options =>
+        options.Address = new Uri($"https://{apiServiceName}")
+    );
 
     // Proto-first clients, like all of these, always have an HTTP client builder to configure.
     CallerTokenCredentials.AddTo(

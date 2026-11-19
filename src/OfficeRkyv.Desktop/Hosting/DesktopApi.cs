@@ -108,8 +108,11 @@ public sealed class DesktopApi : IAsyncDisposable
     private static void AddClient<TClient>(IServiceCollection services, string socketPath, byte[] callerTokenKey)
         where TClient : class
     {
+        // The channel runs over the socket, so this address only names the authority; it is never resolved.
+        const string socketAuthority = "localhost";
+
         var builder = services.AddWolverineGrpcClient<TClient>(options =>
-            options.Address = new Uri("http://localhost")
+            options.Address = new Uri($"http://{socketAuthority}")
         );
 
         // Proto-first clients, like all of these, always have an HTTP client builder to configure.

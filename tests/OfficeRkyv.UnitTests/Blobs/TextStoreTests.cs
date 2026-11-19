@@ -57,7 +57,7 @@ public sealed class TextStoreTests : IDisposable
         await store.WriteAsync(Hash, ["one", "zwei"]);
 
         var file = Path.Combine(directory, "aa", Hash + ".txt");
-        await Assert.That(File.ReadAllBytes(file)).IsEquivalentTo("one\fzwei"u8.ToArray());
+        await Assert.That(await File.ReadAllBytesAsync(file)).IsEquivalentTo("one\fzwei"u8.ToArray());
     }
 
     [Test]

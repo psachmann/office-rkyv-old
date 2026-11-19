@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace OfficeRkyv.Api.Features.Users;
 
 // Payload-only events: Fisher supplies the envelope (stream id, version, timestamp, metadata), so
@@ -9,4 +11,9 @@ public sealed record UserCreated(string Email, string NormalizedEmail, string Di
 
 public sealed record UserRenamed(string DisplayName);
 
+[SuppressMessage(
+    "SonarAnalyzer.CSharp",
+    "S2094",
+    Justification = "A payload-less event: the event type is the fact, so the record is empty by design."
+)]
 public sealed record UserDeleted;

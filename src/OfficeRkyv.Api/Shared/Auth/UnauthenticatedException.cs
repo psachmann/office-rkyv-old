@@ -1,4 +1,4 @@
-namespace OfficeRkyv.Api.Shared.Exceptions;
+namespace OfficeRkyv.Api.Shared.Auth;
 
 /// <summary>
 /// A call needs a caller and has none the API accepts: no token, a token that does not verify or has expired,

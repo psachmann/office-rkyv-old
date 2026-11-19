@@ -14,6 +14,9 @@ namespace OfficeRkyv.UnitTests.Web;
 
 public sealed class CallerTokenCredentialsTests
 {
+    // The host the tests address; a name, not a real server.
+    private const string Host = "localhost";
+
     /// <summary>
     /// Design D9 rests on this: the delegate of <c>AddCallCredentials</c> gets the scope the client was resolved
     /// in (the circuit on the web, the window on the desktop), not the root provider. If it did not, the signed-in
@@ -27,7 +30,7 @@ public sealed class CallerTokenCredentialsTests
         services.AddScoped<ScopeMarker>();
 
         var client = services.AddWolverineGrpcClient<UsersService.UsersServiceClient>(options =>
-            options.Address = new Uri("http://localhost")
+            options.Address = new Uri($"http://{Host}")
         );
         client
             .HttpClientBuilder!.ConfigurePrimaryHttpMessageHandler(() => new EmptyReplyHandler())
@@ -147,7 +150,7 @@ public sealed class CallerTokenCredentialsTests
         var services = new ServiceCollection();
         var builder = services
             .AddWolverineGrpcClient<UsersService.UsersServiceClient>(options =>
-                options.Address = new Uri("http://localhost")
+                options.Address = new Uri($"http://{Host}")
             )
             .HttpClientBuilder!;
 
@@ -164,7 +167,7 @@ public sealed class CallerTokenCredentialsTests
 
         var http = services
             .AddWolverineGrpcClient<UsersService.UsersServiceClient>(options =>
-                options.Address = new Uri("http://localhost")
+                options.Address = new Uri($"http://{Host}")
             )
             .HttpClientBuilder!;
         http.ConfigurePrimaryHttpMessageHandler(() => handler)
@@ -187,7 +190,11 @@ public sealed class CallerTokenCredentialsTests
             }
         );
 
-    private sealed class ScopeMarker;
+    private sealed class ScopeMarker
+    {
+        // Not empty, so that each scope's instance is a distinct object that the test can tell apart.
+        public Guid Id { get; } = Guid.NewGuid();
+    }
 
     /// <summary>Who is signed in where a client was resolved: the circuit's or the window's authentication state.</summary>
     private sealed class SignedInState : AuthenticationStateProvider

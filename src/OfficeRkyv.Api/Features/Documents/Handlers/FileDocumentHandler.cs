@@ -1,3 +1,6 @@
+using OfficeRkyv.Api.Features.Archives.Errors;
+using OfficeRkyv.Api.Features.Documents.Errors;
+
 namespace OfficeRkyv.Api.Features.Documents.Handlers;
 
 public static class FileDocumentHandler
@@ -23,7 +26,7 @@ public static class FileDocumentHandler
 
         if (document.Status is EntityStatus.Deleted)
         {
-            throw new InvariantViolationException(InvariantCodes.DocumentDeleted);
+            throw new DocumentDeletedException(document.Id);
         }
 
         var archiveStream = await session.Events.FetchForWriting<Archive>(command.ArchiveId);
@@ -33,11 +36,11 @@ public static class FileDocumentHandler
         var archive =
             archiveStream.Aggregate is { } found && found.OwnerId == document.OwnerId
                 ? found
-                : throw new NotFoundException($"Archive '{command.ArchiveId}' does not exist.");
+                : throw new ArchiveNotFoundException(command.ArchiveId);
 
         if (archive.Status is EntityStatus.Deleted)
         {
-            throw new InvariantViolationException(InvariantCodes.ArchiveDeleted);
+            throw new ArchiveDeletedException(archive.Id);
         }
 
         if (document.ArchiveId != archive.Id)

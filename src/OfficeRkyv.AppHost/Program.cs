@@ -24,4 +24,4 @@ builder
     .WithEnvironment("CallerTokens__SigningKey", callerTokenKey)
     .WithExternalHttpEndpoints();
 
-builder.Build().Run();
+await builder.Build().RunAsync();

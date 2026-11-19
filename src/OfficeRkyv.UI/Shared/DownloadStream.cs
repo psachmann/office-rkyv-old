@@ -35,7 +35,7 @@ internal sealed class DownloadStream : Stream
         }
         catch
         {
-            stream.Dispose();
+            await stream.DisposeAsync();
 
             throw;
         }

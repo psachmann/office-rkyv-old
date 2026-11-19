@@ -1,3 +1,5 @@
+using OfficeRkyv.Api.Features.Documents.Errors;
+
 namespace OfficeRkyv.Api.Features.Documents.Handlers;
 
 internal static class DocumentExistence
@@ -15,7 +17,7 @@ internal static class DocumentExistence
     {
         if (await session.LoadAsync<Document>(documentId) is not { } document || document.OwnerId != callerId)
         {
-            throw new NotFoundException($"Document '{documentId}' does not exist.");
+            throw new DocumentNotFoundException(documentId);
         }
     }
 }

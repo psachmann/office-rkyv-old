@@ -2,9 +2,14 @@ using FluentValidation;
 using FluentValidation.Results;
 using Google.Rpc;
 using Grpc.Core;
+using JasperFx.Events;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using OfficeRkyv.Api.Features.Archives.Errors;
+using OfficeRkyv.Api.Features.Documents.Errors;
+using OfficeRkyv.Api.Features.Users.Errors;
+using OfficeRkyv.Api.Shared.Auth;
 using OfficeRkyv.Api.Shared.Errors;
-using OfficeRkyv.Api.Shared.Exceptions;
 using OfficeRkyv.Contracts;
 using GrpcStatus = Grpc.Core.Status;
 using RpcStatus = Google.Rpc.Status;
@@ -15,8 +20,20 @@ public sealed class ErrorStatusProviderTests
 {
     private readonly CapturingLogger logger = new();
 
-    private RpcStatus? Map(Exception failure, CancellationToken cancellation = default) =>
-        new ErrorStatusProvider(logger).BuildStatus(failure, new FakeServerCallContext(cancellation));
+    private RpcStatus? Map(Exception failure, CancellationToken cancellation = default, params IApiErrorHandler[] extra)
+    {
+        var services = new ServiceCollection()
+            .AddCoreApiErrorHandlers()
+            .AddArchiveErrorHandlers()
+            .AddDocumentErrorHandlers()
+            .AddUserErrorHandlers();
+        var handlers = services.BuildServiceProvider().GetServices<IApiErrorHandler>();
+
+        return new ErrorStatusProvider(new ApiErrorCatalog(handlers.Concat(extra)), logger).BuildStatus(
+            failure,
+            new FakeServerCallContext(cancellation)
+        );
+    }
 
     [Test]
     public async Task Validation_IsLeftToTheValidationProvider()
@@ -25,9 +42,9 @@ public sealed class ErrorStatusProviderTests
     }
 
     [Test]
-    public async Task InvariantViolation_IsFailedPrecondition_WithItsCodeAsErrorInfoReason()
+    public async Task UserDeleted_IsFailedPrecondition_WithItsCodeAsErrorInfoReason()
     {
-        var status = Map(new InvariantViolationException(InvariantCodes.UserDeleted))!;
+        var status = Map(new UserDeletedException(Guid.NewGuid()))!;
 
         await Assert.That(status.Code).IsEqualTo((int)Code.FailedPrecondition);
 
@@ -40,10 +57,12 @@ public sealed class ErrorStatusProviderTests
     [Test]
     public async Task NotFound_IsNotFound_WithoutTheExceptionsText()
     {
-        var status = Map(new NotFoundException("User 'x' does not exist."))!;
+        var id = Guid.NewGuid();
+
+        var status = Map(new ArchiveNotFoundException(id))!;
 
         await Assert.That(status.Code).IsEqualTo((int)Code.NotFound);
-        await Assert.That(status.Message).DoesNotContain("'x'");
+        await Assert.That(status.Message).DoesNotContain(id.ToString());
     }
 
     [Test]
@@ -60,10 +79,22 @@ public sealed class ErrorStatusProviderTests
     [Test]
     public async Task PermissionDenied_IsPermissionDenied_WithFixedTextAndNoDetails_AndIsNotLogged()
     {
-        var status = Map(new PermissionDeniedException("The caller may not change user 'abc'."))!;
+        var id = Guid.NewGuid();
+
+        var status = Map(new UserChangeDeniedException(id))!;
 
         await Assert.That(status.Code).IsEqualTo((int)Code.PermissionDenied);
-        await Assert.That(status.Message).DoesNotContain("abc");
+        await Assert.That(status.Message).DoesNotContain(id.ToString());
+        await Assert.That(status.Details).IsEmpty();
+        await Assert.That(logger.Entries).IsEmpty();
+    }
+
+    [Test]
+    public async Task DuplicateNaturalKey_IsAlreadyExists_AlsoForAStoreSubclass_AndIsNotLogged()
+    {
+        var status = Map(new StoreDuplicateKeyException())!;
+
+        await Assert.That(status.Code).IsEqualTo((int)Code.AlreadyExists);
         await Assert.That(status.Details).IsEmpty();
         await Assert.That(logger.Entries).IsEmpty();
     }
@@ -113,6 +144,41 @@ public sealed class ErrorStatusProviderTests
     }
 
     [Test]
+    public async Task AHandledFailure_NeverCarriesItsOwnText()
+    {
+        var failure = new TestFailureException("SQLITE_BUSY at /var/data/secret.db, document 'Steuer 2025'");
+
+        var status = Map(failure, default, new TestFailureHandler(ApiError.NotFound))!;
+
+        await Assert.That(status.Code).IsEqualTo((int)Code.NotFound);
+        await Assert.That(status.Message).DoesNotContain("secret");
+        await Assert.That(status.Message).DoesNotContain("Steuer");
+        await Assert.That(status.Details).IsEmpty();
+    }
+
+    [Test]
+    public async Task AHandledRefusal_CarriesItsReasonAsErrorInfo()
+    {
+        var status = Map(
+            new TestFailureException("x"),
+            default,
+            new TestFailureHandler(ApiError.FailedPrecondition("test_rule"))
+        )!;
+
+        await Assert.That(status.Code).IsEqualTo((int)Code.FailedPrecondition);
+        await Assert.That(status.Details.Single().Unpack<ErrorInfo>().Reason).IsEqualTo("test_rule");
+    }
+
+    [Test]
+    public async Task AFailureNothingClaims_IsInternalAndLogged_EvenWithOtherHandlersRegistered()
+    {
+        var status = Map(new TestFailureException("x"), default, new OtherFailureHandler())!;
+
+        await Assert.That(status.Code).IsEqualTo((int)Code.Internal);
+        await Assert.That(logger.Entries).Count().IsEqualTo(1);
+    }
+
+    [Test]
     public async Task ValidationFailures_BecomeFieldViolations_WithTheCodeAsReason()
     {
         var failure = new ValidationException([
@@ -137,6 +203,25 @@ public sealed class ErrorStatusProviderTests
         await Assert.That(ValidationFailureAdapter.ToSnakeCase(property)).IsEqualTo(expected);
     }
 
+    /// <summary>Shaped like Fisher's store subclass: a derived type with its own message, reached through its base type.</summary>
+    public sealed class StoreDuplicateKeyException()
+        : DuplicateNaturalKeyException("store message", typeof(object), "key", "existing", "new");
+
+    public sealed class TestFailureException(string message) : Exception(message);
+
+    private sealed class TestFailureHandler(ApiError error) : ApiErrorHandler<TestFailureException>
+    {
+        protected override ApiError? Handle(TestFailureException exception, ServerCallContext context) => error;
+    }
+
+    public sealed class OtherFailureException : Exception;
+
+    private sealed class OtherFailureHandler : ApiErrorHandler<OtherFailureException>
+    {
+        protected override ApiError? Handle(OtherFailureException exception, ServerCallContext context) =>
+            ApiError.NotFound;
+    }
+
     private sealed class CapturingLogger : ILogger<ErrorStatusProvider>
     {
         public List<(LogLevel Level, Exception? Exception)> Entries { get; } = [];
@@ -153,24 +238,5 @@ public sealed class ErrorStatusProviderTests
             Exception? exception,
             Func<TState, Exception?, string> formatter
         ) => Entries.Add((logLevel, exception));
-    }
-
-    private sealed class FakeServerCallContext(CancellationToken cancellation = default) : ServerCallContext
-    {
-        protected override string MethodCore => "/users.UsersService/CreateUser";
-        protected override string HostCore => "localhost";
-        protected override string PeerCore => "peer";
-        protected override DateTime DeadlineCore => DateTime.MaxValue;
-        protected override Metadata RequestHeadersCore => [];
-        protected override CancellationToken CancellationTokenCore => cancellation;
-        protected override Metadata ResponseTrailersCore => [];
-        protected override GrpcStatus StatusCore { get; set; }
-        protected override WriteOptions? WriteOptionsCore { get; set; }
-        protected override AuthContext AuthContextCore => new(null, new Dictionary<string, List<AuthProperty>>());
-
-        protected override ContextPropagationToken CreatePropagationTokenCore(ContextPropagationOptions? options) =>
-            throw new NotSupportedException();
-
-        protected override Task WriteResponseHeadersAsyncCore(Metadata responseHeaders) => Task.CompletedTask;
     }
 }

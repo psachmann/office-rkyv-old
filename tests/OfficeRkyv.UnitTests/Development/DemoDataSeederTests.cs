@@ -98,7 +98,7 @@ public sealed class DemoDataSeederTests : IAsyncDisposable
 
         var user = (await Users()).Single();
         var archive = (await Archives(user)).Single();
-        var document = (await Inbox(user)).First();
+        var document = (await Inbox(user))[0];
         await Bus.InvokeAsync(new DeleteArchiveCommand(archive.Id, archive.Version, user.Id));
         await Bus.InvokeAsync(new DeleteDocumentCommand(document.Id, document.Version, user.Id));
 

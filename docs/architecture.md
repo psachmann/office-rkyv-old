@@ -62,7 +62,7 @@ The upload's path goes on after it has answered. The command that creates the do
 
 **The caller.** The UI host issues the token, the API validates it, and neither trusts a user id in a request: the owner of what a call creates, lists or changes is the user the token names (a JWT signed with HMAC-SHA256, valid for five minutes and issued per call; the names and limits are `CallerTokens` in `Contracts`). The key is one string both processes read from `CallerTokens:SigningKey`; the AppHost generates one per run and hands it to both, the desktop makes one in memory at every start. How a user becomes signed in differs per host (see below); the API's side is in [api.md](api.md#the-caller), the UI's in [ui.md](ui.md#signing-in).
 
-A failure anywhere below the service becomes a gRPC status with a stable code in one place (`ErrorStatusProvider` and the validation adapter). The UI turns the code into localized text. The API side of this is in [api.md](api.md), the UI side in [ui.md](ui.md).
+A failure anywhere below the service becomes a gRPC status with a stable code in one place (`ErrorStatusProvider`, which asks the error handlers each feature registers, and the validation adapter). The UI turns the code into localized text. The API side of this is in [api.md](api.md), the UI side in [ui.md](ui.md).
 
 ## One API composition
 

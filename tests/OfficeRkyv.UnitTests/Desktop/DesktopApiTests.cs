@@ -137,7 +137,7 @@ public sealed class DesktopApiTests : IAsyncDisposable
         var api = await Start();
 
         await Assert.That(api.Addresses).Count().IsEqualTo(1);
-        await Assert.That(api.Addresses.Single()).StartsWith("http://unix:");
+        await Assert.That(api.Addresses.Single()).StartsWith(Uri.UriSchemeHttp + "://unix:");
     }
 
     [Test]

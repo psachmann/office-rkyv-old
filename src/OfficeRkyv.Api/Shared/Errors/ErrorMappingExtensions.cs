@@ -20,6 +20,11 @@ public static class ErrorMappingExtensions
         options.UseGrpcRichErrorDetails();
         options.Services.AddSingleton<IValidationFailureAdapter, ValidationFailureAdapter>();
 
+        // The handlers of failures no feature owns, and the catalog of every handler, checked when the host starts.
+        options.Services.AddCoreApiErrorHandlers();
+        options.Services.AddSingleton<ApiErrorCatalog>();
+        options.Services.AddHostedService<ApiErrorCatalogStartCheck>();
+
         // Registered after the validation provider, and catches everything: providers run in registration
         // order and Wolverine's own default table (which exposes exception type names) is never reached.
         options.Services.AddScoped<IGrpcStatusDetailsProvider, ErrorStatusProvider>();

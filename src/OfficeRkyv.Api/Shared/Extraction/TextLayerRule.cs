@@ -20,16 +20,7 @@ public static class TextLayerRule
             return false;
         }
 
-        var count = 0;
-
-        foreach (var character in pageText)
-        {
-            if (char.IsLetterOrDigit(character) && ++count >= MinimumLettersOrDigits)
-            {
-                return true;
-            }
-        }
-
-        return false;
+        // Stops counting at the minimum, so a long text layer is not scanned to its end.
+        return pageText.Where(char.IsLetterOrDigit).Take(MinimumLettersOrDigits).Count() == MinimumLettersOrDigits;
     }
 }
