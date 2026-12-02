@@ -1,13 +1,14 @@
-// The keyboard of a document tile's menu (DocumentMenu), and where a menu opened from the keyboard goes.
+// The keyboard of a document tile's menu (DocumentMenu), and where the menu opens.
 //
-// Radzen's context menu opens where a click was, and it focuses its own list, which the tile's menu does not use. So
-// the tile's menu is focused here, and the arrow keys, Home and End move the focus among its entries. Tab and Enter
-// work as they do for any button. The key presses are not answered through .NET: the focus moves on the page.
+// Radzen's context menu opens at the point it is given, and it focuses its own list, which the tile's menu does not
+// use. So the menu opens under its button (anchorOf), and the tile's menu is focused here: the arrow keys, Home and End
+// move the focus among its entries, and Tab and Enter work as they do for any button. The key presses are not answered
+// through .NET: the focus moves on the page.
 
-// The point under the focused element, for a menu opened from the keyboard: its left edge and its bottom edge.
-export function anchorOfFocus() {
-    const element = document.activeElement;
-    if (!element || element === document.body) {
+// The point a menu opens at for a button: the button's left edge and its bottom edge. Null when there is no such element.
+export function anchorOf(elementId) {
+    const element = document.getElementById(elementId);
+    if (!element) {
         return null;
     }
 

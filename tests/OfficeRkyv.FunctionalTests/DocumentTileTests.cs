@@ -189,6 +189,7 @@ public class DocumentTileTests(AppHostFixture fixture) : PageTest
     {
         await SignIn.OpenNewUsersInboxAsync(BaseAddress, $"Bea {Guid.NewGuid():n}");
         await Inbox.CreateDocumentAsync("invoice");
+        await Expect(Inbox.DocumentTile("invoice")).ToBeVisibleAsync();
 
         await Page.GetByRole(AriaRole.Button, new() { Name = "More actions for invoice", Exact = true }).ClickAsync();
         await Menu.GetByRole(AriaRole.Menuitem, new() { Name = "File into...", Exact = true }).ClickAsync();
@@ -213,21 +214,32 @@ public class DocumentTileTests(AppHostFixture fixture) : PageTest
         await Page.Keyboard.PressAsync("Escape");
 
         await Expect(Menu).ToBeHiddenAsync();
-        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "More actions for invoice", Exact = true })).ToBeFocusedAsync();
+        await Expect(Page.GetByRole(AriaRole.Button, new() { Name = "More actions for invoice", Exact = true }))
+            .ToBeFocusedAsync();
     }
 
     [Test]
-    public async Task AMenuOpenedFromTheKeyboard_AppearsUnderItsButton()
+    public async Task AMenu_AppearsUnderItsButton_WhetherOpenedWithThePointerOrTheKeyboard()
     {
         await SignIn.OpenNewUsersInboxAsync(BaseAddress, $"Gus {Guid.NewGuid():n}");
         await Inbox.CreateDocumentAsync("invoice");
-
         var button = Page.GetByRole(AriaRole.Button, new() { Name = "More actions for invoice", Exact = true });
+
+        // Its left edge is the button's, and it starts just below the button.
+        await button.ClickAsync();
+        await Expect(Menu).ToBeVisibleAsync();
+        await AssertUnderButtonAsync(button);
+        await Page.Keyboard.PressAsync("Escape");
+        await Expect(Menu).ToBeHiddenAsync();
+
         await button.FocusAsync();
         await Page.Keyboard.PressAsync("Enter");
         await Expect(Menu).ToBeVisibleAsync();
+        await AssertUnderButtonAsync(button);
+    }
 
-        // Its left edge is the button's, and it starts just below the button.
+    private async Task AssertUnderButtonAsync(ILocator button)
+    {
         var buttonBox = await button.BoundingBoxAsync();
         var menuBox = await Menu.BoundingBoxAsync();
         await Assert.That(buttonBox).IsNotNull();

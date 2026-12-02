@@ -39,8 +39,8 @@ public partial class DocumentList
 
     private const string DocumentMenuModule = "./_content/OfficeRkyv.UI/js/document-menu.js";
 
-    // The point of a menu's keyboard focus, from the script: the left and the bottom edge of the focused element.
-    private sealed record FocusPoint(double X, double Y);
+    // The point of a menu's button, from the script: its left and its bottom edge.
+    private sealed record ButtonPoint(double X, double Y);
 
     protected override void OnParametersSet() => ordered = DocumentOrder.NewestFirst(Items);
 
@@ -56,11 +56,14 @@ public partial class DocumentList
     private static string DateOf(DocumentDto document) =>
         DocumentDate.Format(document.CreatedAt, CultureInfo.CurrentCulture);
 
-    // A tile's menu (DocumentMenu). A menu opened with the keyboard has no pointer position, so it opens under the
-    // button that has the focus, as a menu opened with the pointer opens under the click.
+    // The id of a tile's "more actions" button, which the menu opens under.
+    private static string MoreActionsId(DocumentDto document) => $"more-actions-{document.Id}";
+
+    // A tile's menu (DocumentMenu) opens under its button, whether the button was clicked or activated from the
+    // keyboard. The position of a click is not used: Radzen places a menu opened at a click elsewhere than the click.
     private async Task OpenDocumentMenu(MouseEventArgs args, DocumentDto document)
     {
-        if (args.Detail == 0 && await FocusPointAsync() is { } point)
+        if (await ButtonPointAsync(MoreActionsId(document)) is { } point)
         {
             args = new MouseEventArgs { ClientX = point.X, ClientY = point.Y };
         }
@@ -89,13 +92,13 @@ public partial class DocumentList
             });
     }
 
-    // The point under the focused element, or null when nothing has the focus or the page is no longer there.
-    private async Task<FocusPoint?> FocusPointAsync()
+    // The left and bottom edge of an element, or null when the page no longer has it.
+    private async Task<ButtonPoint?> ButtonPointAsync(string elementId)
     {
         try
         {
             await using var script = await JS.InvokeAsync<IJSObjectReference>("import", DocumentMenuModule);
-            return await script.InvokeAsync<FocusPoint?>("anchorOfFocus");
+            return await script.InvokeAsync<ButtonPoint?>("anchorOf", elementId);
         }
         catch (Exception exception) when (exception is JSException or JSDisconnectedException)
         {

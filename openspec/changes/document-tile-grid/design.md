@@ -51,7 +51,7 @@ Alternatives: a nested `RadzenMenu` gives a real fly-out, but is more markup and
 
 The menu's keyboard is the page's own, in `wwwroot/js/document-menu.js`: the first entry takes the focus once the popup is shown (after a frame), the arrow keys, Home and End move it, and Tab and Enter work as for buttons. Escape closes the menu through a key handler on the menu, since Radzen's own Escape handling does not close a popup with custom content; Radzen then gives the focus back to the button.
 
-A menu opened from the keyboard has no pointer position, and Radzen places a popup at its position, so it appeared in the window's top-left corner. `OpenDocumentMenu` treats a click with no detail (the keyboard's) as opened at the focused button: the script returns the button's left and bottom edges, and the menu is opened there. The placement is checked by a functional test.
+A menu opened from the keyboard has no pointer position, and Radzen places a popup at the position it is given, so it appeared in the window's top-left corner. Every menu now opens at its button, not at the click: `OpenDocumentMenu` asks the script (`anchorOf`) for the left and bottom edges of the button, found by its id, and opens the menu there. With Radzen 11 a click's position worked; with Radzen 13 it put a pointer-opened menu away from its button, so the button is used for both. The placement is checked for the pointer and the keyboard by functional tests.
 
 Verified at the functional level (filing from the keyboard and the pointer, Back, Escape, placement) and, for the look, in light and dark theme screenshots.
 
@@ -85,6 +85,6 @@ No effect on traces, metrics or logs: nothing new is called or logged.
 
 - [Rename, file and delete take one click more] → accepted with the choice of a menu; download stays one click.
 - [No way to sort by title or file any more] → newest first, and a sort control is recorded in `TODOS.md`.
-- [A menu opened from the keyboard has no pointer position, so Radzen opened it in the window's corner] → it opens under the focused button (D3); a functional test checks the placement.
+- [A menu opened from the keyboard has no pointer position, so Radzen opened it in the window's corner] → it opens under its button (D3); functional tests check the placement with the pointer and the keyboard.
 - [On the web host "local time" is the server's, so a document added near midnight can show the neighbouring day] → only the date is shown, and the hosts run beside their user today.
 - [WebKitGTK may lay out the grid or place the menu differently] → checked by hand on the desktop.

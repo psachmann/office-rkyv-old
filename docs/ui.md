@@ -134,7 +134,7 @@ The inbox and an archive show their documents as a grid of tiles (`DocumentList`
 - **The thumbnail is its own component** (`DocumentThumbnail`), so a real picture replaces the placeholder inside it without changing the tile.
 - **One menu holds the actions** (`DocumentMenu`): rename, "File into...", delete. "File into..." replaces the entries with a Back entry and the archives in the same popup, because Radzen gives the focus back to the opening button when a second menu opens over the first. Choosing an entry closes the menu before it acts.
 - **The menu's keyboard is the page's** (`wwwroot/js/document-menu.js`): the first entry takes the focus when the menu opens, the arrow keys, Home and End move it, and Escape closes it (a key handler on the menu, since Radzen's own Escape does not close a popup with custom content). Radzen restores the focus to the button that opened the menu.
-- **A menu opened from the keyboard opens under its button.** Radzen places a popup at the click, and a keyboard activation has no position, so `OpenDocumentMenu` takes the focused button's edges from the script.
+- **A menu opens under its button, by the button's id**, whether it was clicked or activated from the keyboard. Radzen places a popup at the point it is given, and with Radzen 13 a pointer-opened menu landed away from its button; `OpenDocumentMenu` gives the button's left and bottom edges instead, from `anchorOf` in the script.
 
 ## Failures become localized messages
 

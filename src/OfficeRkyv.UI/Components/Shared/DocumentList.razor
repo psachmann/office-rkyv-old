@@ -41,6 +41,7 @@ else
                                           Click="@(() => DownloadDocument(document))"
                                           aria-label="@Localizer["DownloadAria", document.Title]" />
                             <RadzenButton Icon="more_vert" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light"
+                                          id="@MoreActionsId(document)"
                                           Click="@(args => OpenDocumentMenu(args, document))"
                                           aria-label="@Localizer["MoreActionsAria", document.Title]" />
                         </RadzenStack>
