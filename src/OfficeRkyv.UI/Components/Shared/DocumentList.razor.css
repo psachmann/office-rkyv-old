@@ -1,0 +1,27 @@
+/* The tiles of a list: as many columns as the width allows, each at least 14rem wide, and the grid never scrolls sideways.
+   A tile stretches to the height of its row. Radzen's elements do not carry this component's scope attribute: ::deep. */
+.document-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.document-grid-item {
+  min-width: 0;
+}
+
+.document-grid-item ::deep .document-tile {
+  height: 100%;
+  box-sizing: border-box;
+}
+
+/* A long title or file name is cut off at the tile's edge; its full text is in the title attribute. */
+.document-grid-item ::deep .document-cut {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

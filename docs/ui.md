@@ -101,6 +101,7 @@ A page never calls a gRPC client. It injects a facade from `src/OfficeRkyv.UI/Sh
 - **Pages render a query through `Transition`** (from Fetchling.Blazor), which gives the loading, failure and success branches. A part of the page with its own query shows its own loading and failure state; an empty-list text is never shown for a list that did not load.
 - **A mutation refreshes by kind, not by key.** Document and archive queries are keyed `[kind, id]` through `QueryKinds` (`ForArchives`, `ForInbox`, `ForArchiveDocuments`, and `ForSearch` for `[search, ownerId, query]`), and a mutation's `OnSuccess` calls `queryClient.Invalidate(QueryKinds.Inbox, …)`, which marks every query of those kinds stale. `MutationOptions.InvalidateKeys` matches whole keys only, so it is used only where the key has one part (`UsersFacade`). Every document mutation refreshes the search kind too, since a change moves or renames what a search finds.
 - **Results that settle later get a second refresh.** Deleting an archive returns its documents to the inbox after the call has answered (see [api.md](api.md)), so `ArchivesFacade` invalidates the inbox and the search again after `CascadeSettleDelay`.
+- **The UI orders the document lists, not the API.** The inbox and an archive list their documents newest first, by when each was added, and by title among those added at the same instant (`DocumentOrder`). Renaming or filing does not move a document. Search results keep the server's order, which is by match.
 
 ### Search: a dialog from the header
 
@@ -124,6 +125,16 @@ A document is a file, so two operations on the facade are not queries or mutatio
 - **A size limit is refused before sending.** `FileLimits` in `OfficeRkyv.Contracts` carries the default limit and the chunk size, so the dialog can say no quickly. The server's configured limit stays the authority.
 
 What the UI library registers itself is in `AddOfficeRkyvUi` (Radzen, localization, authorization, the facades). The host adds what differs per host: Fetchling and its options, the gRPC clients and their addresses (each through `CallerTokenCredentials`), its `IUserSettingsService`, and who is signed in (an `AuthenticationStateProvider` and an `ISignInService`).
+
+### Document tiles
+
+The inbox and an archive show their documents as a grid of tiles (`DocumentList`). Each tile has a thumbnail, the title, the file name and size, the date it was added, a download button and a menu.
+
+- **The UI orders the lists**, newest first, and formats the date in the current culture: `DocumentOrder` and `DocumentDate` in `OfficeRkyv.UI.Shared`. The API does not order them.
+- **The thumbnail is its own component** (`DocumentThumbnail`), so a real picture replaces the placeholder inside it without changing the tile.
+- **One menu holds the actions** (`DocumentMenu`): rename, "File into...", delete. "File into..." replaces the entries with a Back entry and the archives in the same popup, because Radzen gives the focus back to the opening button when a second menu opens over the first. Choosing an entry closes the menu before it acts.
+- **The menu's keyboard is the page's** (`wwwroot/js/document-menu.js`): the first entry takes the focus when the menu opens, the arrow keys, Home and End move it, and Escape closes it (a key handler on the menu, since Radzen's own Escape does not close a popup with custom content). Radzen restores the focus to the button that opened the menu.
+- **A menu opened from the keyboard opens under its button.** Radzen places a popup at the click, and a keyboard activation has no position, so `OpenDocumentMenu` takes the focused button's edges from the script.
 
 ## Failures become localized messages
 
@@ -149,17 +160,17 @@ A component's C# lives in a code-behind file beside it: `Foo.razor` has a `Foo.r
 
 ### Components/Shared
 
-`src/OfficeRkyv.UI/Components/Shared` holds the components that more than one page uses: the document list with its row actions, the sidebar's inbox and archive entries, the three dialogs, the loading and failure pieces, and the failure reporter. Their namespace is `OfficeRkyv.UI.Components.Shared`, which is not the same as `OfficeRkyv.UI.Shared`, the C# folder of facades, addresses, query kinds and helpers, which has no markup. A component goes in `Components/Shared` when a second page uses it, and a page's own components stay beside it in `Components/Pages`.
+`src/OfficeRkyv.UI/Components/Shared` holds the components that more than one page uses: the document list and its tiles (`DocumentList`, `DocumentThumbnail`, `DocumentMenu`), the sidebar's inbox and archive entries, the three dialogs, the loading and failure pieces, and the failure reporter. Their namespace is `OfficeRkyv.UI.Components.Shared`, which is not the same as `OfficeRkyv.UI.Shared`, the C# folder of facades, addresses, query kinds and helpers, which has no markup. A component goes in `Components/Shared` when a second page uses it, and a page's own components stay beside it in `Components/Pages`.
 
 The pages and the nested layout (`Components/Layout/DocumentsLayout`) sit on top of these. The layout owns what the two document pages share: the sidebar entries, the check that the signed-in user still exists, and the failure alert. A page with a document list sets its `@layout DocumentsLayout` and says nothing else about the sidebar, so the sidebar stays in place when the visitor moves between pages.
 
 ## Styling
 
-Use Radzen components and Radzen's utility classes before writing CSS. The document pages have no stylesheet of their own. The existing exceptions are the layout's scoped `MainLayout.razor.css` and the global `wwwroot/app.css`; add to them only what Radzen cannot express.
+Use Radzen components and Radzen's utility classes before writing CSS. The pages have no stylesheet of their own. The existing exceptions are the layout's scoped `MainLayout.razor.css` and the global `wwwroot/app.css`, and the scoped stylesheets of the document tiles: `DocumentList.razor.css` (the grid, whose column count follows the width of its container, which no Radzen class expresses), `DocumentMenu.razor.css` and `DocumentThumbnail.razor.css`. Add to them only what Radzen cannot express.
 
 ## Test ids
 
-Give a `data-testid` only to an element that has no name of its own, such as a navigation entry, a count badge or a table row. Buttons, fields and dialogs are found by role and accessible name, as a person finds them, so they need a good accessible name instead. See [testing.md](testing.md) for how the functional tests use both.
+Give a `data-testid` only to an element that has no name of its own, such as a navigation entry, a count badge or a document tile. Buttons, fields and dialogs are found by role and accessible name, as a person finds them, so they need a good accessible name instead. See [testing.md](testing.md) for how the functional tests use both.
 
 ## Decided in
 
@@ -174,3 +185,4 @@ Give a `data-testid` only to an element that has no name of its own, such as a n
 - [add-document-title-search](../openspec/changes/archive/2026-10-17-add-document-title-search/design.md) (D5, D6): the search query kept in the address, typing debounced, and the search kind refreshed by every document change.
 - [add-sign-in](../openspec/changes/archive/2026-10-17-add-sign-in/design.md) (D5, D6, D9 to D12): the sign-in seam, the web tickets and cookie, the token on every call, the landing cards, a sign-in the API stops accepting, the addresses.
 - [add-header-search-dialog](../openspec/changes/archive/2026-10-23-add-header-search-dialog/design.md) (D1 to D6): the header control, the search dialog with its own state (replacing the query in the address, D5/D6 of add-document-title-search), the result's two actions, the keyboard path and the Ctrl+K shortcut.
+- [document-tile-grid](../openspec/changes/document-tile-grid/design.md) (D1, D3, D4): the tile grid and its scoped stylesheet, one menu whose archive list replaces its actions, and the order and the date in the UI. The link points at the change until it is archived.

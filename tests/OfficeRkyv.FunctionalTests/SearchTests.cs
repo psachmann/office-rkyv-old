@@ -34,7 +34,7 @@ public class SearchTests(AppHostFixture fixture) : PageTest
         await Sidebar.CreateArchiveAsync("Taxes 2026");
         await Inbox.CreateDocumentAsync("Invoice April");
         await Documents.FileDocumentIntoAsync("Invoice April", "Taxes 2026");
-        await Expect(Documents.DocumentRow("Invoice April")).ToBeHiddenAsync();
+        await Expect(Documents.DocumentTile("Invoice April")).ToBeHiddenAsync();
         await Inbox.CreateDocumentAsync("Invoice March");
         await Inbox.CreateDocumentAsync("Lease");
         await Expect(Sidebar.InboxCount).ToHaveTextAsync("2");
@@ -161,7 +161,7 @@ public class SearchTests(AppHostFixture fixture) : PageTest
 
         await Expect(Search.Dialog).ToBeHiddenAsync();
         await Expect(Documents.Heading).ToHaveTextAsync("Taxes 2026");
-        await Expect(Documents.DocumentRow("Invoice April")).ToBeVisibleAsync();
+        await Expect(Documents.DocumentTile("Invoice April")).ToBeVisibleAsync();
     }
 
     [Test]

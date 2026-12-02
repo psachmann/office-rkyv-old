@@ -6,9 +6,11 @@
 @inject NotificationService NotificationService
 @inject DialogService DialogService
 @inject ContextMenuService ContextMenuService
+@inject IJSRuntime JS
 
-@* The documents of one list, with the actions on each: download, rename, file into, delete. The page that shows the
-   list owns its query; the actions here are the same on the inbox page and on an archive page. *@
+@* The documents of one list, as a grid of tiles: each shows its thumbnail, title, file, size and date, with a download
+   button and a menu of the other actions: rename, file into, delete. The page that shows the list owns its query; the
+   actions here are the same on the inbox page and on an archive page. *@
 @if (Items.Count == 0)
 {
     <RadzenCard data-testid="empty-state">
@@ -20,30 +22,31 @@
 }
 else
 {
-    <RadzenDataGrid TItem="DocumentDto" Data="@Items" AllowSorting="true"
-                    RowRender="@(args => args.Attributes["data-testid"] = "document-row")">
-        <Columns>
-            <RadzenDataGridColumn TItem="DocumentDto" Property="@nameof(DocumentDto.Title)" Title="@Localizer["ColumnTitle"]" />
-            <RadzenDataGridColumn TItem="DocumentDto" Property="@nameof(DocumentDto.FileName)" Title="@Localizer["ColumnFile"]">
-                <Template Context="document">
-                    <span data-testid="document-file">@document.FileName (@FileSize.Format(document.Size))</span>
-                </Template>
-            </RadzenDataGridColumn>
-            <RadzenDataGridColumn TItem="DocumentDto" Title="" Sortable="false" Filterable="false" TextAlign="TextAlign.Right">
-                <Template Context="document">
-                    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" Gap="0.25rem">
-                        <RadzenButton Text="@Localizer["Download"]" Icon="download" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light"
-                                      Click="@(() => DownloadDocument(document))"
-                                      aria-label="@Localizer["DownloadAria", document.Title]" />
-                        <RadzenButton Text="@Localizer["Rename"]" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light"
-                                      Click="@(() => OpenRenameDocumentDialog(document))" />
-                        <RadzenButton Text="@Localizer["FileInto"]" Icon="drive_file_move" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light"
-                                      Click="@(args => OpenFileMenu(args, document))" />
-                        <RadzenButton Text="@Localizer["Delete"]" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Outlined"
-                                      Click="@(() => DeleteDocument(document))" />
+    <ul class="document-grid" data-testid="document-list">
+        @foreach (var document in ordered)
+        {
+            <li class="document-grid-item">
+                <RadzenCard class="document-tile" data-testid="document-tile">
+                    <RadzenStack Gap="0.75rem">
+                        <DocumentThumbnail Document="@document" />
+                        <RadzenStack Gap="0">
+                            <RadzenText TextStyle="TextStyle.Body1" class="document-cut" title="@document.Title"
+                                        data-testid="document-title">@document.Title</RadzenText>
+                            <RadzenText TextStyle="TextStyle.Caption" class="document-cut" title="@document.FileName"
+                                        data-testid="document-file">@document.FileName (@FileSize.Format(document.Size))</RadzenText>
+                            <RadzenText TextStyle="TextStyle.Caption" data-testid="document-date">@DateOf(document)</RadzenText>
+                        </RadzenStack>
+                        <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.SpaceBetween" AlignItems="AlignItems.Center">
+                            <RadzenButton Text="@Localizer["Download"]" Icon="download" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light"
+                                          Click="@(() => DownloadDocument(document))"
+                                          aria-label="@Localizer["DownloadAria", document.Title]" />
+                            <RadzenButton Icon="more_vert" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light"
+                                          Click="@(args => OpenDocumentMenu(args, document))"
+                                          aria-label="@Localizer["MoreActionsAria", document.Title]" />
+                        </RadzenStack>
                     </RadzenStack>
-                </Template>
-            </RadzenDataGridColumn>
-        </Columns>
-    </RadzenDataGrid>
+                </RadzenCard>
+            </li>
+        }
+    </ul>
 }
