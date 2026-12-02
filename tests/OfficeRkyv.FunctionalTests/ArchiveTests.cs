@@ -32,7 +32,7 @@ public class ArchiveTests(AppHostFixture fixture) : PageTest
         await Sidebar.CreateArchiveAsync("Household");
         await Inbox.CreateDocumentAsync("Invoice March");
         await Inbox.FileDocumentIntoAsync("Invoice March", "Household");
-        await Expect(Inbox.DocumentRow("Invoice March")).ToBeHiddenAsync();
+        await Expect(Inbox.DocumentTile("Invoice March")).ToBeHiddenAsync();
 
         // Filing changed the archive, and the list of archives is loaded again after that. A reload loads it once more
         // before the delete, so the delete is made with the archive's current version and not the one shown before.
@@ -40,7 +40,7 @@ public class ArchiveTests(AppHostFixture fixture) : PageTest
         await Expect(Sidebar.InboxEntry).ToBeVisibleAsync();
         await Sidebar.ArchiveEntry("Household").ClickAsync();
         await Expect(Archive.Heading).ToHaveTextAsync("Household");
-        await Expect(Archive.DocumentRow("Invoice March")).ToBeVisibleAsync();
+        await Expect(Archive.DocumentTile("Invoice March")).ToBeVisibleAsync();
 
         // Deleting the archive says where its documents go, opens the inbox, and the document comes back.
         await Archive.DeleteArchiveButton("Household").ClickAsync();
@@ -52,7 +52,7 @@ public class ArchiveTests(AppHostFixture fixture) : PageTest
         await Expect(Page).ToHaveURLAsync(PageAddress.Inbox());
         await Expect(Inbox.Heading).ToHaveTextAsync("Inbox");
         await Expect(Sidebar.ArchiveEntry("Household")).ToBeHiddenAsync();
-        await Expect(Inbox.DocumentRow("Invoice March")).ToBeVisibleAsync();
+        await Expect(Inbox.DocumentTile("Invoice March")).ToBeVisibleAsync();
         await Expect(Sidebar.InboxCount).ToHaveTextAsync("1");
     }
 
@@ -70,8 +70,8 @@ public class ArchiveTests(AppHostFixture fixture) : PageTest
 
         await Sidebar.InboxEntry.ClickAsync();
         await Inbox.RenameDocumentAsync("Invoice March", "Invoice April");
-        await Expect(Inbox.DocumentRow("Invoice April")).ToBeVisibleAsync();
-        await Expect(Inbox.DocumentRow("Invoice March")).ToBeHiddenAsync();
+        await Expect(Inbox.DocumentTile("Invoice April")).ToBeVisibleAsync();
+        await Expect(Inbox.DocumentTile("Invoice March")).ToBeHiddenAsync();
     }
 
     [Test]

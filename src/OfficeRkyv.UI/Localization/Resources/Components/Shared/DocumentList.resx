@@ -58,32 +58,14 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-    <data name="ColumnTitle" xml:space="preserve">
-    <value>Title</value>
-  </data>
-  <data name="ColumnFile" xml:space="preserve">
-    <value>File</value>
+  <data name="MoreActionsAria" xml:space="preserve">
+    <value>More actions for {0}</value>
   </data>
   <data name="Download" xml:space="preserve">
     <value>Download</value>
   </data>
   <data name="DownloadAria" xml:space="preserve">
     <value>Download {0}</value>
-  </data>
-  <data name="Rename" xml:space="preserve">
-    <value>Rename</value>
-  </data>
-  <data name="FileInto" xml:space="preserve">
-    <value>File into...</value>
-  </data>
-  <data name="FileIntoInbox" xml:space="preserve">
-    <value>Inbox</value>
-  </data>
-  <data name="NoOtherArchives" xml:space="preserve">
-    <value>No other archives</value>
-  </data>
-  <data name="Delete" xml:space="preserve">
-    <value>Delete</value>
   </data>
   <data name="DeleteDocumentTitle" xml:space="preserve">
     <value>Delete document</value>

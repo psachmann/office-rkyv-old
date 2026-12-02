@@ -44,7 +44,7 @@ public class InboxTests(AppHostFixture fixture) : PageTest
 
         await Expect(Inbox.UploadState("Invoice March.pdf")).ToHaveTextAsync("Done");
         await Inbox.CloseUploadDialogAsync();
-        await Expect(Inbox.DocumentRow("Invoice March")).ToBeVisibleAsync();
+        await Expect(Inbox.DocumentTile("Invoice March")).ToBeVisibleAsync();
         await Expect(Sidebar.InboxCount).ToHaveTextAsync("1");
     }
 
@@ -61,8 +61,8 @@ public class InboxTests(AppHostFixture fixture) : PageTest
         await Expect(Inbox.UploadState("invoice.pdf")).ToHaveTextAsync("Done");
         await Expect(Inbox.UploadState("lease.pdf")).ToHaveTextAsync("Done");
         await Inbox.CloseUploadDialogAsync();
-        await Expect(Inbox.DocumentRow("invoice")).ToBeVisibleAsync();
-        await Expect(Inbox.DocumentRow("lease")).ToBeVisibleAsync();
+        await Expect(Inbox.DocumentTile("invoice")).ToBeVisibleAsync();
+        await Expect(Inbox.DocumentTile("lease")).ToBeVisibleAsync();
         await Expect(Sidebar.InboxCount).ToHaveTextAsync("2");
     }
 
@@ -79,7 +79,7 @@ public class InboxTests(AppHostFixture fixture) : PageTest
         await Expect(Inbox.UploadState("empty.txt")).ToHaveTextAsync("This file is empty.");
         await Expect(Inbox.UploadState("lease.pdf")).ToHaveTextAsync("Done");
         await Inbox.CloseUploadDialogAsync();
-        await Expect(Inbox.DocumentRow("lease")).ToBeVisibleAsync();
+        await Expect(Inbox.DocumentTile("lease")).ToBeVisibleAsync();
         await Expect(Sidebar.InboxCount).ToHaveTextAsync("1");
     }
 

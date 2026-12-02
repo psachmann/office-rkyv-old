@@ -32,16 +32,16 @@ public class DocumentActionsTests(AppHostFixture fixture) : PageTest
         await Inbox.CreateDocumentAsync("Lease");
         await Inbox.FileDocumentIntoAsync("Lease", "Household");
         await Sidebar.ArchiveEntry("Household").ClickAsync();
-        await Expect(Archive.DocumentRow("Lease")).ToBeVisibleAsync();
+        await Expect(Archive.DocumentTile("Lease")).ToBeVisibleAsync();
 
         // From inside the archive, the choice offers the inbox (and no other archive exists here).
         await Archive.FileDocumentIntoAsync("Lease", "Inbox");
-        await Expect(Archive.DocumentRow("Lease")).ToBeHiddenAsync();
+        await Expect(Archive.DocumentTile("Lease")).ToBeHiddenAsync();
         await Expect(Sidebar.InboxCount).ToHaveTextAsync("1");
 
         await Sidebar.InboxEntry.ClickAsync();
         await Inbox.DeleteDocumentAsync("Lease");
-        await Expect(Inbox.DocumentRow("Lease")).ToBeHiddenAsync();
+        await Expect(Inbox.DocumentTile("Lease")).ToBeHiddenAsync();
         await Expect(Sidebar.InboxCount).ToHaveTextAsync("0");
         await Expect(Inbox.EmptyState).ToBeVisibleAsync();
     }
@@ -65,7 +65,7 @@ public class DocumentActionsTests(AppHostFixture fixture) : PageTest
 
         await Expect(Inbox.Error).ToContainTextAsync("This archive has been deleted.");
         await Expect(Sidebar.ArchiveEntry("Household")).ToBeHiddenAsync();
-        await Expect(Inbox.DocumentRow("Invoice")).ToBeVisibleAsync();
+        await Expect(Inbox.DocumentTile("Invoice")).ToBeVisibleAsync();
     }
 
     [Test]
@@ -80,14 +80,14 @@ public class DocumentActionsTests(AppHostFixture fixture) : PageTest
         await new InboxPage(other).RenameDocumentAsync("Invoice", "Newer title");
 
         // This tab still holds the old version of the document.
-        await Inbox.DocumentRow("Invoice").GetByRole(AriaRole.Button, new() { Name = "Rename" }).ClickAsync();
+        await Inbox.OpenRenameDialogAsync("Invoice");
         await Inbox.Dialog.GetByLabel("Title").FillAsync("Late title");
         await Inbox.Dialog.GetByRole(AriaRole.Button, new() { Name = "Rename document", Exact = true }).ClickAsync();
 
         await Expect(Inbox.Dialog).ToContainTextAsync("This item was changed somewhere else.");
         await Inbox.Dialog.GetByRole(AriaRole.Button, new() { Name = "Cancel" }).ClickAsync();
-        await Expect(Inbox.DocumentRow("Newer title")).ToBeVisibleAsync();
-        await Expect(Inbox.DocumentRow("Late title")).ToBeHiddenAsync();
+        await Expect(Inbox.DocumentTile("Newer title")).ToBeVisibleAsync();
+        await Expect(Inbox.DocumentTile("Late title")).ToBeHiddenAsync();
     }
 
     [Test]
@@ -104,7 +104,7 @@ public class DocumentActionsTests(AppHostFixture fixture) : PageTest
         await other.GotoAsync(archiveAddress);
         await new ArchivePage(other).RenameDocumentAsync("Invoice", "Newer title");
 
-        await Archive.DocumentRow("Invoice").GetByRole(AriaRole.Button, new() { Name = "Rename" }).ClickAsync();
+        await Archive.OpenRenameDialogAsync("Invoice");
         await Archive.Dialog.GetByLabel("Title").FillAsync("Late title");
         await Archive.Dialog.GetByRole(AriaRole.Button, new() { Name = "Rename document", Exact = true }).ClickAsync();
 

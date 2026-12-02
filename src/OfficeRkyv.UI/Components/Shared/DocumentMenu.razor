@@ -1,0 +1,27 @@
+@inject IStringLocalizer<DocumentMenu> Localizer
+@inject ContextMenuService ContextMenuService
+@inject IJSRuntime JS
+
+@* The menu of a document's tile: rename, file into and delete. "File into..." replaces these entries with the archives
+   in the same menu, behind a Back entry, so the menu stays open and the keyboard focus stays in it. Choosing an
+   entry closes the menu first. *@
+<div class="document-menu" role="menu" aria-label="@Localizer["MenuAria", Document.Title]" data-testid="document-menu" @ref="menu" @onkeydown="OnKeyDown">
+    @if (!choosingArchive)
+    {
+        <button type="button" role="menuitem" class="document-menu-item" @onclick="RenameAsync">@Localizer["Rename"]</button>
+        <button type="button" role="menuitem" class="document-menu-item" @onclick="ShowArchives">@Localizer["FileInto"]</button>
+        <button type="button" role="menuitem" class="document-menu-item" @onclick="DeleteAsync">@Localizer["Delete"]</button>
+    }
+    else
+    {
+        <button type="button" role="menuitem" class="document-menu-item" @onclick="ShowActions">@Localizer["Back"]</button>
+        @foreach (var target in targets)
+        {
+            <button type="button" role="menuitem" class="document-menu-item" @onclick="() => FileIntoAsync(target.ArchiveId)">@target.Text</button>
+        }
+        @if (targets.Count == 0)
+        {
+            <button type="button" role="menuitem" class="document-menu-item" disabled>@Localizer["NoOtherArchives"]</button>
+        }
+    }
+</div>

@@ -1,0 +1,16 @@
+/* A box of a fixed 4:3 shape that fills its tile's width, with the placeholder icon in its centre. The icon is a Radzen
+   component, whose element does not carry this component's scope attribute: ::deep. */
+.document-thumbnail {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--rz-border-radius);
+  background: var(--rz-base-200);
+  color: var(--rz-text-secondary-color);
+}
+
+.document-thumbnail ::deep .rzi {
+  font-size: 3rem;
+}

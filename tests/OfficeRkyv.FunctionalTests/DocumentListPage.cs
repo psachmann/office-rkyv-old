@@ -23,31 +23,45 @@ public class DocumentListPage(IPage page)
     public ILocator ConfirmationDialog => page.GetByRole(AriaRole.Alertdialog);
 
     /// <summary>
-    /// The row of the document with exactly this title. The file name is shown in the row too, and it keeps the
-    /// name the file was uploaded with when the title is renamed, so a text match on the row would find both.
+    /// The tile of the document with exactly this title. The file name is shown on the tile too, and it keeps the
+    /// name the file was uploaded with when the title is renamed, so only the title decides which tile it is.
     /// </summary>
-    public ILocator DocumentRow(string title) =>
-        page.GetByTestId("document-row")
-            .Filter(new() { Has = page.Locator("td").GetByText(title, new() { Exact = true }) });
+    public ILocator DocumentTile(string title) =>
+        page.GetByTestId("document-tile")
+            .Filter(new() { Has = page.GetByTestId("document-title").GetByText(title, new() { Exact = true }) });
+
+    /// <summary>The "more actions" button of a document's tile; its menu holds rename, file into and delete.</summary>
+    private ILocator MoreActionsButton(string title) =>
+        DocumentTile(title).GetByRole(AriaRole.Button, new() { Name = $"More actions for {title}", Exact = true });
+
+    /// <summary>An entry of the open tile menu: its actions, or the archives that "File into..." shows in their place.</summary>
+    private ILocator MenuEntry(string name) =>
+        page.GetByTestId("document-menu").GetByRole(AriaRole.Menuitem, new() { Name = name, Exact = true });
 
     /// <summary>Chooses a document's download action and returns the download the browser received.</summary>
     public Task<IDownload> DownloadAsync(string title) =>
         page.RunAndWaitForDownloadAsync(async () =>
-            await DocumentRow(title).GetByRole(AriaRole.Button, new() { Name = "Download" }).ClickAsync()
+            await DocumentTile(title).GetByRole(AriaRole.Button, new() { Name = "Download" }).ClickAsync()
         );
 
-    /// <summary>Opens a document's "File into..." choice and picks an entry from it.</summary>
+    /// <summary>Opens a document's menu, chooses "File into..." and then the target in the archive list.</summary>
     public async Task FileDocumentIntoAsync(string title, string target)
     {
-        await DocumentRow(title).GetByRole(AriaRole.Button, new() { Name = "File into..." }).ClickAsync();
-        await page.Locator("ul.rz-menu")
-            .GetByRole(AriaRole.Menuitem, new() { Name = target, Exact = true })
-            .ClickAsync();
+        await MoreActionsButton(title).ClickAsync();
+        await MenuEntry("File into...").ClickAsync();
+        await MenuEntry(target).ClickAsync();
+    }
+
+    /// <summary>Opens a document's rename dialog from its menu.</summary>
+    public async Task OpenRenameDialogAsync(string title)
+    {
+        await MoreActionsButton(title).ClickAsync();
+        await MenuEntry("Rename").ClickAsync();
     }
 
     public async Task RenameDocumentAsync(string title, string newTitle)
     {
-        await DocumentRow(title).GetByRole(AriaRole.Button, new() { Name = "Rename" }).ClickAsync();
+        await OpenRenameDialogAsync(title);
         await Dialog.GetByLabel("Title").FillAsync(newTitle);
         await Dialog.GetByRole(AriaRole.Button, new() { Name = "Rename document", Exact = true }).ClickAsync();
         await Expect(Dialog).ToBeHiddenAsync();
@@ -55,7 +69,8 @@ public class DocumentListPage(IPage page)
 
     public async Task DeleteDocumentAsync(string title)
     {
-        await DocumentRow(title).GetByRole(AriaRole.Button, new() { Name = "Delete" }).ClickAsync();
+        await MoreActionsButton(title).ClickAsync();
+        await MenuEntry("Delete").ClickAsync();
         await ConfirmDeleteAsync();
     }
 

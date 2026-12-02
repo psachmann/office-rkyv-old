@@ -1,0 +1,42 @@
+/* The menu is a column of buttons, in the look of Radzen's menus: one entry per line, the focused one highlighted. Its
+   keyboard is the script's (wwwroot/js/document-menu.js), so the entries only need to look right and show the focus. */
+.document-menu {
+  display: flex;
+  flex-direction: column;
+  min-width: 11rem;
+  padding: 0.25rem 0;
+  background: var(--rz-base-background-color);
+  color: var(--rz-text-color);
+  border: 1px solid var(--rz-base-300);
+  border-radius: var(--rz-border-radius);
+  box-shadow: var(--rz-shadow-2);
+}
+
+.document-menu-item {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 1rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.document-menu-item:hover,
+.document-menu-item:focus {
+  background: var(--rz-base-200);
+  outline: none;
+}
+
+.document-menu-item:focus-visible {
+  outline: 2px solid var(--rz-primary);
+  outline-offset: -2px;
+}
+
+.document-menu-item:disabled {
+  color: var(--rz-text-disabled-color);
+  background: transparent;
+  cursor: default;
+}

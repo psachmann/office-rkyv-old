@@ -190,15 +190,15 @@ public class SignInTests(AppHostFixture fixture) : PageTest
         var bobsInbox = new InboxPage(otherPage);
         await bobsInbox.CreateDocumentAsync("Bobs lease");
 
-        await Expect(Inbox.DocumentRow("Alices invoice")).ToBeVisibleAsync();
-        await Expect(Inbox.DocumentRow("Bobs lease")).ToHaveCountAsync(0);
-        await Expect(bobsInbox.DocumentRow("Bobs lease")).ToBeVisibleAsync();
-        await Expect(bobsInbox.DocumentRow("Alices invoice")).ToHaveCountAsync(0);
+        await Expect(Inbox.DocumentTile("Alices invoice")).ToBeVisibleAsync();
+        await Expect(Inbox.DocumentTile("Bobs lease")).ToHaveCountAsync(0);
+        await Expect(bobsInbox.DocumentTile("Bobs lease")).ToBeVisibleAsync();
+        await Expect(bobsInbox.DocumentTile("Alices invoice")).ToHaveCountAsync(0);
 
         // Opening one's own address as the other user does not show anything of the first: the address holds no user.
         await otherPage.GotoAsync(Page.Url);
         await Expect(new SidebarPage(otherPage).SignedInName).ToHaveTextAsync(bob);
-        await Expect(bobsInbox.DocumentRow("Alices invoice")).ToHaveCountAsync(0);
+        await Expect(bobsInbox.DocumentTile("Alices invoice")).ToHaveCountAsync(0);
         await otherContext.CloseAsync();
     }
 
